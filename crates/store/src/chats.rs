@@ -73,7 +73,14 @@ impl Store {
             let mut clear_members =
                 transaction.prepare_cached("DELETE FROM chat_members WHERE chat_id = ?1")?;
             let mut insert_member = transaction.prepare_cached(
-                "INSERT INTO chat_members (chat_id, position, user_id, display_name) VALUES (?1, ?2, ?3, ?4)",
+                // A member the directory cannot name, such as a guest with a personal account,
+                // takes the name their newest message carries, as Teams shows it.
+                "INSERT INTO chat_members (chat_id, position, user_id, display_name) VALUES (?1, ?2, ?3,
+                    COALESCE(CASE WHEN ?4 IN ('', '?', 'Unknown User') THEN (
+                        SELECT sender_name FROM messages
+                        WHERE sender_id = ?3 AND sender_name NOT IN ('', '?', 'Unknown User')
+                        ORDER BY created_at DESC LIMIT 1
+                    ) END, ?4))",
             )?;
             for chat in chats {
                 upsert.execute(params![

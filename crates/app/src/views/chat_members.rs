@@ -14,7 +14,7 @@ use super::add_people_dialog::open_add_people;
 use super::avatar::{person_avatar, with_presence};
 use super::chat_menu::confirm_leave;
 use super::profile_card::opens_profile;
-use super::widgets::icon;
+use super::widgets::fluent_icon;
 use crate::app_state::AppState;
 use crate::chat_actions::TITLE_LIMIT;
 use crate::chat_members::{MemberRow, can_leave, member_rows};
@@ -117,17 +117,13 @@ fn members_panel(
                         .child({
                             let (app, popover, chat_id) =
                                 (app.clone(), popover.clone(), chat_id.to_owned());
-                            action_row(
-                                "chat-members-add",
-                                IconName::UserPlus,
-                                tr("members.add_people"),
-                            )
-                            .cursor_pointer()
-                            .hover(|row| row.bg(theme::popup_hover()))
-                            .on_click(move |_, window, cx| {
-                                popover.update(cx, |state, cx| state.dismiss(window, cx));
-                                open_add_people(&app, &chat_id, false, window, cx);
-                            })
+                            action_row("chat-members-add", "people_add", tr("members.add_people"))
+                                .cursor_pointer()
+                                .hover(|row| row.bg(theme::popup_hover()))
+                                .on_click(move |_, window, cx| {
+                                    popover.update(cx, |state, cx| state.dismiss(window, cx));
+                                    open_add_people(&app, &chat_id, false, window, cx);
+                                })
                         })
                         .when(leave_allowed, |actions| {
                             let (app, popover, chat_id) =
@@ -135,7 +131,7 @@ fn members_panel(
                             actions.child(
                                 action_row(
                                     "chat-members-leave",
-                                    IconName::LogOut,
+                                    "person_arrow_left",
                                     tr("common.leave"),
                                 )
                                 .cursor_pointer()
@@ -173,7 +169,12 @@ fn member_row(
         None => avatar,
     };
     let opens_chat = user_id.filter(|_| !row.is_self).map(str::to_owned);
-    let row_height = if row.is_self {
+    // Teams names people from outside by their address too.
+    let email = user_id
+        .filter(|_| !row.is_self)
+        .and_then(|id| directory.external_email(id))
+        .filter(|email| *email != row.name);
+    let row_height = if row.is_self || email.is_some() {
         OWN_ROW_HEIGHT
     } else {
         ROW_HEIGHT
@@ -209,6 +210,15 @@ fn member_row(
                             .text_size(px(12.))
                             .text_color(theme::text_muted())
                             .child(tr("common.you")),
+                    )
+                })
+                .when_some(email, |column, email| {
+                    column.child(
+                        div()
+                            .truncate()
+                            .text_size(px(12.))
+                            .text_color(theme::text_muted())
+                            .child(email),
                     )
                 }),
         )
@@ -257,7 +267,8 @@ fn remove_button(
         )
 }
 
-fn action_row(id: &'static str, icon_name: IconName, label: String) -> Stateful<Div> {
+/// `fluent` names a Fluent icon, the set Teams draws this menu with.
+fn action_row(id: &'static str, fluent: &str, label: String) -> Stateful<Div> {
     h_flex()
         .id(id)
         .h(MENU_ITEM_HEIGHT)
@@ -274,8 +285,8 @@ fn action_row(id: &'static str, icon_name: IconName, label: String) -> Stateful<
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(icon(
-                    icon_name,
+                .child(fluent_icon(
+                    fluent,
                     f32::from(MENU_ICON_GLYPH),
                     theme::text_soft(),
                 )),

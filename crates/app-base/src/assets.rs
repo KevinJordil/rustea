@@ -15,7 +15,7 @@ macro_rules! fluent {
 }
 
 /// Microsoft's Fluent UI System Icons (MIT), the set Teams draws its chrome with.
-const FLUENT_FILES: [(&str, &[u8]); 38] = fluent![
+const FLUENT_FILES: [(&str, &[u8]); 40] = fluent![
     "add",
     "alert",
     "alert_filled",
@@ -47,8 +47,10 @@ const FLUENT_FILES: [(&str, &[u8]); 38] = fluent![
     "more_horizontal",
     "panel_right",
     "people",
+    "people_add",
     "people_team",
     "people_team_filled",
+    "person_arrow_left",
     "search",
     "send",
     "sparkle",

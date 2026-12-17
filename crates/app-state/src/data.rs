@@ -167,6 +167,16 @@ impl Directory {
         self.external.contains_key(user_id)
     }
 
+    /// The address of a person from outside the organisation, shown beside their name.
+    pub fn external_email(&self, user_id: &str) -> Option<String> {
+        if !self.is_external(user_id) {
+            return None;
+        }
+        teams_core::native::known_profile(user_id)
+            .and_then(|profile| profile.email)
+            .filter(|email| email.contains('@'))
+    }
+
     pub fn avatar(&self, user_id: &str) -> Option<&AvatarState> {
         self.avatars.get(user_id)
     }

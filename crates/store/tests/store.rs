@@ -1747,6 +1747,34 @@ fn display_names_prefer_members_then_latest_sender_name() {
 }
 
 #[test]
+fn an_unnamed_member_takes_the_name_of_their_newest_message() {
+    let store = Store::open_in_memory().unwrap();
+    let sent_by = |message_id: &str, minute: u32, name: &str| MessageRecord {
+        sender_id: Some("guest".to_owned()),
+        sender_name: Some(name.to_owned()),
+        ..message("chat-1", message_id, minute)
+    };
+    store
+        .upsert_messages(&[sent_by("m1", 1, "Guest Old"), sent_by("m2", 2, "Guest New")])
+        .unwrap();
+    let member = |user_id: &str| MemberRecord {
+        user_id: Some(user_id.to_owned()),
+        display_name: UNKNOWN_USER_NAME.to_owned(),
+    };
+    let group = ChatRecord {
+        members: vec![member("guest"), member("silent")],
+        ..chat("chat-1", "Group", Some(at(5)))
+    };
+    store.upsert_chats(&[group]).unwrap();
+    let names: Vec<String> = store.recent_chats(10).unwrap()[0]
+        .members
+        .iter()
+        .map(|member| member.display_name.clone())
+        .collect();
+    assert_eq!(names, ["Guest New", UNKNOWN_USER_NAME]);
+}
+
+#[test]
 fn channel_tabs_keep_their_saved_order_and_are_replaced_on_refresh() {
     let store = Store::open_in_memory().unwrap();
     let tab = |tab_id: &str, open_url: Option<&str>| ChannelTabRecord {

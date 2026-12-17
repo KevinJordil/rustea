@@ -78,7 +78,7 @@ impl<T: CsaTransport> UserProfiles<T> {
         for chunk in user_ids.chunks(PROFILES_PER_REQUEST) {
             let mris: Vec<Value> = chunk
                 .iter()
-                .map(|user_id| json!(format!("{ORGID_PREFIX}{user_id}")))
+                .map(|user_id| json!(member_mri(user_id)))
                 .collect();
             let answer = self
                 .transport
@@ -92,6 +92,16 @@ impl<T: CsaTransport> UserProfiles<T> {
             profiles.extend(parse_user_profiles(&answer.body));
         }
         Ok(profiles)
+    }
+}
+
+/// A bare id is a work account; a full `8:` MRI, such as a personal account's `8:live:`, is
+/// sent as it is.
+fn member_mri(user_id: &str) -> String {
+    if user_id.starts_with("8:") {
+        user_id.to_owned()
+    } else {
+        format!("{ORGID_PREFIX}{user_id}")
     }
 }
 
@@ -237,6 +247,22 @@ mod tests {
         let requests = canned.requests.lock().unwrap();
         assert!(requests[0].url.ends_with("/emea/beta/users/fetchFederated"));
         assert_eq!(requests[0].body, Some(json!(["8:orgid:ann"])));
+    }
+
+    #[tokio::test]
+    async fn a_personal_account_is_looked_up_by_its_live_mri() {
+        let canned = Canned {
+            requests: Mutex::new(Vec::new()),
+        };
+        UserProfiles::with_transport(&canned, "emea")
+            .fetch(&["ann".into(), "8:live:guest".into()])
+            .await
+            .unwrap();
+        let requests = canned.requests.lock().unwrap();
+        assert_eq!(
+            requests[0].body,
+            Some(json!(["8:orgid:ann", "8:live:guest"]))
+        );
     }
 
     #[tokio::test]

@@ -41,7 +41,9 @@ static CACHES_DIRTY: AtomicBool = AtomicBool::new(false);
 static CACHES_LOADED: Once = Once::new();
 /// Versioned: rosters saved before guests were kept must be read again.
 const META_ROSTERS: &str = "native_rosters.v2";
-const META_PROFILES: &str = "native_profiles";
+/// Versioned: profiles saved before personal accounts were looked up must be read again.
+const META_PROFILES: &str = "native_profiles.v3";
+const LIVE_PREFIX: &str = "8:live:";
 
 fn roster_key(conversation: &Value) -> String {
     let version = &conversation["threadProperties"]["rosterVersion"];
@@ -294,11 +296,31 @@ impl<'a> NativeChats<'a> {
             return;
         }
         let lookup = UserProfiles::new(self.session);
-        let Ok(mut profiles) = lookup.fetch(&unknown).await else {
+        // Personal accounts are asked on their own: the federated lookup fails a whole batch
+        // that holds one, which would leave everyone in it unknown.
+        let (personal, work): (Vec<String>, Vec<String>) = unknown
+            .iter()
+            .cloned()
+            .partition(|user_id| is_personal_account(user_id));
+        let Ok(mut profiles) = lookup.fetch(&work).await else {
             STALE_PROFILES.lock().unwrap().extend(stale);
             return;
         };
-        let missing: Vec<String> = unknown
+        if !personal.is_empty() {
+            {
+                // A guest signed in with a personal account is always from outside.
+                let mut external = EXTERNAL.lock().unwrap();
+                for user_id in &personal {
+                    external.entry(user_id.clone()).or_default();
+                }
+            }
+            let asked: Vec<String> = personal.iter().map(|user_id| lookup_id(user_id)).collect();
+            if let Ok(mut found) = lookup.fetch(&asked).await {
+                found.iter_mut().for_each(chat_member_id);
+                profiles.extend(found);
+            }
+        }
+        let missing: Vec<String> = work
             .iter()
             .filter(|user_id| !profiles.iter().any(|profile| &profile.user_id == *user_id))
             .cloned()
@@ -355,6 +377,31 @@ impl<'a> NativeChats<'a> {
                 )
             })
             .collect()
+    }
+}
+
+/// A work account's id is its object id (a GUID); any other bare member id is the handle of
+/// a personal account, which the profile lookups know as `8:live:`.
+fn is_personal_account(user_id: &str) -> bool {
+    !user_id.starts_with("8:")
+        && !(user_id.len() == 36
+            && user_id
+                .chars()
+                .all(|char| char.is_ascii_hexdigit() || char == '-'))
+}
+
+fn lookup_id(user_id: &str) -> String {
+    if is_personal_account(user_id) {
+        format!("{LIVE_PREFIX}{user_id}")
+    } else {
+        user_id.to_owned()
+    }
+}
+
+/// Chat members carry a personal account by its bare handle, as messages name the sender.
+fn chat_member_id(profile: &mut UserProfile) {
+    if let Some(handle) = profile.user_id.strip_prefix(LIVE_PREFIX) {
+        profile.user_id = handle.to_owned();
     }
 }
 
@@ -524,6 +571,25 @@ fn profile_email(user_id: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn personal_accounts_are_looked_up_by_their_live_mri() {
+        let work = "00000000-0000-0000-0000-00000000000a";
+        assert_eq!(super::lookup_id(work), work);
+        assert_eq!(super::lookup_id("guest.example"), "8:live:guest.example");
+        assert_eq!(super::lookup_id("8:live:guest"), "8:live:guest");
+        let mut profile = chatsvc::UserProfile {
+            user_id: "8:live:guest.example".into(),
+            display_name: None,
+            email: None,
+            user_principal_name: None,
+            job_title: None,
+            department: None,
+            tenant_name: None,
+        };
+        super::chat_member_id(&mut profile);
+        assert_eq!(profile.user_id, "guest.example");
+    }
+
     #[test]
     fn only_membership_events_break_a_matching_roster_version() {
         use serde_json::json;

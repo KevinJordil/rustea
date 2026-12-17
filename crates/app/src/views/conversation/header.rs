@@ -159,6 +159,14 @@ impl ConversationView {
                         if user_id.is_some_and(|id| directory.is_external(id)) {
                             external = Some(chat_header_actions::external_badge());
                         }
+                        // Teams names people from outside by their address too.
+                        if let Some(email) = user_id.and_then(|id| directory.external_email(id)) {
+                            subline = if subline.is_empty() {
+                                email
+                            } else {
+                                format!("{subline} · {email}")
+                            };
+                        }
                     } else {
                         let editable = chat.kind == GROUP_KIND
                             && me.is_some_and(|me| {
