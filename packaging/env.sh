@@ -47,6 +47,11 @@ copy_docs() {
   done
   # The Fluent Emoji pictures built into the binary are MIT; their notice ships with it.
   cp "$ROOT/crates/app/assets/fluent-emoji/LICENSE" "$dest/LICENSE-fluent-emoji"
+  # The Fluent UI System Icons (MIT) and the Ubuntu Sans derivative font (Ubuntu Font Licence,
+  # which must travel with the font) are built into the binary too.
+  cp "$ROOT/crates/app/assets/fluent/LICENSE-FLUENT-UI-SYSTEM-ICONS" "$dest/LICENSE-fluent-ui-system-icons"
+  cp "$ROOT/crates/app/assets/fonts/UFL.txt" "$dest/LICENSE-ubuntu-font"
+  cp "$ROOT/crates/app/assets/fonts/UbuntuSansDerivativeRT.txt" "$dest/README-ubuntu-sans-derivative-rt"
 }
 
 # Portable SHA-256 of a file (prints just the hash).
