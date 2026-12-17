@@ -13,6 +13,8 @@ pub use strip::{StripImages, StripLoader, StripSource, split_strip};
 const CATALOG: &str = include_str!("../../../app/assets/emoticons.tsv");
 const ASSET_BASE: &str = chatsvc::teams_cdn::EMOTICON_BASE_URL;
 const ASSET_SIZE: u32 = 100;
+/// Still picture sizes the Teams CDN serves (`{size}_f.png`).
+const STILL_SIZES: [u32; 6] = [20, 30, 40, 50, 60, 100];
 const FRAMES_PER_SECOND: u64 = 24;
 const VARIATION_SELECTOR: char = '\u{fe0f}';
 const SKIN_TONES: std::ops::RangeInclusive<char> = '\u{1f3fb}'..='\u{1f3ff}';
@@ -36,11 +38,31 @@ pub struct ResolvedEmoticon {
 }
 
 impl ResolvedEmoticon {
-    pub fn strip_source(&self) -> StripSource {
-        let tone = match self.tone {
+    fn tone_suffix(&self) -> String {
+        match self.tone {
             Some(tone) if self.emoticon.diverse => format!("_s{}", tone + 1),
             _ => String::new(),
-        };
+        }
+    }
+
+    /// The still picture the CDN draws at `pixels` (device pixels) or the next size up, so it
+    /// is never scaled down from the 100 px strip and stays sharp.
+    pub fn still_url(&self, pixels: f32) -> String {
+        let size = STILL_SIZES
+            .iter()
+            .copied()
+            .find(|size| *size as f32 >= pixels)
+            .unwrap_or(ASSET_SIZE);
+        format!(
+            "{ASSET_BASE}/{}/default/{size}_f{}.png?v={}",
+            self.emoticon.id,
+            self.tone_suffix(),
+            self.emoticon.etag
+        )
+    }
+
+    pub fn strip_source(&self) -> StripSource {
+        let tone = self.tone_suffix();
         StripSource {
             url: format!(
                 "{ASSET_BASE}/{}/default/{ASSET_SIZE}_anim_f{tone}.png?v={}",
@@ -268,6 +290,28 @@ mod tests {
         assert_eq!(with_tone("✌️", 3), "✌🏽");
         assert_eq!(with_tone("🤷\u{200d}♂️", 1), "🤷🏻\u{200d}♂️");
         assert_eq!(with_tone("❤️", 2), "❤️");
+    }
+
+    #[test]
+    fn still_pictures_come_at_the_drawn_size_or_the_next_one_up() {
+        let heart = resolve(None, "❤️").unwrap();
+        assert!(
+            heart
+                .still_url(20.)
+                .ends_with("/heart/default/20_f.png?v=v34")
+        );
+        assert!(
+            heart
+                .still_url(32.)
+                .ends_with("/heart/default/40_f.png?v=v34")
+        );
+        assert!(
+            heart
+                .still_url(400.)
+                .ends_with("/heart/default/100_f.png?v=v34")
+        );
+        let thumb = resolve(None, "👍🏽").unwrap();
+        assert!(thumb.still_url(20.).contains("/yes/default/20_f_s4.png?v="));
     }
 
     #[test]

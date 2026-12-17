@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::time::Instant;
 
 use gpui_kit::component::h_flex;
@@ -117,37 +118,39 @@ impl RenderOnce for JumboEmoticon {
     }
 }
 
-/// A Teams emoji drawn still, as Teams draws reactions; `fallback` (the font glyph) stands
-/// in while the picture loads, if it cannot, or for an emoji Teams has no picture of.
+/// A Teams emoji drawn still, as Teams draws reactions, from the CDN picture of the drawn
+/// size; `fallback` (the font glyph) stands in while it loads, if it cannot, or for an emoji
+/// Teams has no picture of.
 #[derive(IntoElement)]
 pub struct StillEmoticon {
     glyph: String,
     size: f32,
-    fallback: AnyElement,
+    fallback: Rc<dyn Fn() -> AnyElement>,
 }
 
 impl StillEmoticon {
-    pub fn new(glyph: &str, size: f32, fallback: AnyElement) -> Self {
+    pub fn new(glyph: &str, size: f32, fallback: impl Fn() -> AnyElement + 'static) -> Self {
         StillEmoticon {
             glyph: glyph.to_owned(),
             size,
-            fallback,
+            fallback: Rc::new(fallback),
         }
     }
 }
 
 impl RenderOnce for StillEmoticon {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let Some(resolved) = emoticons::resolve(None, &self.glyph) else {
-            return self.fallback;
+            return (self.fallback)();
         };
-        match window.use_asset::<StripLoader>(&resolved.strip_source(), cx) {
-            Some(Ok(images)) => img(ImageSource::Render(images.still.clone()))
-                .size(px(self.size))
-                .flex_none()
-                .into_any_element(),
-            _ => self.fallback,
-        }
+        let url = resolved.still_url(self.size * window.scale_factor());
+        let (loading, failed) = (self.fallback.clone(), self.fallback);
+        img(SharedString::from(url))
+            .size(px(self.size))
+            .flex_none()
+            .with_loading(move || loading())
+            .with_fallback(move || failed())
+            .into_any_element()
     }
 }
 

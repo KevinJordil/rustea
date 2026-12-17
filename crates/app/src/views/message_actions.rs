@@ -103,11 +103,14 @@ pub(super) fn bar_button(id: ElementId) -> Stateful<Div> {
 pub(super) fn reaction_button(menu: &MessageMenu, glyph: &str, index: usize) -> AnyElement {
     let (react, done, picked) = (menu.react.clone(), menu.done.clone(), glyph.to_owned());
     let selected = menu.mine.contains(&reaction_glyph(glyph));
-    let font = div()
-        .text_size(px(17.))
-        .font_family(theme::EMOJI_FONT_FAMILY)
-        .child(emoji_presentation(glyph))
-        .into_any_element();
+    let label = glyph.to_owned();
+    let font = move || {
+        div()
+            .text_size(px(17.))
+            .font_family(theme::EMOJI_FONT_FAMILY)
+            .child(emoji_presentation(&label))
+            .into_any_element()
+    };
     bar_button(element_id(&format!("quick-reaction-{index}"), &menu.key))
         .when(selected, |button| button.bg(theme::reaction_on_own()))
         // Teams draws its quick reactions with its own emoji pictures.

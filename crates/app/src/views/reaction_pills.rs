@@ -59,14 +59,17 @@ pub struct ReactionControls {
 
 fn reaction_emoji(glyph: &str, label: &str, size: f32, directory: &Directory) -> AnyElement {
     let Some(image) = custom_emoji_image(glyph) else {
-        let font = div()
-            .flex_none()
-            .h(px(size))
-            .text_size(px(size))
-            .font_family(theme::EMOJI_FONT_FAMILY)
-            .line_height(px(size - 2. * (size * EMOJI_LIFT).round()))
-            .child(emoji_presentation(label))
-            .into_any_element();
+        let text = label.to_owned();
+        let font = move || {
+            div()
+                .flex_none()
+                .h(px(size))
+                .text_size(px(size))
+                .font_family(theme::EMOJI_FONT_FAMILY)
+                .line_height(px(size - 2. * (size * EMOJI_LIFT).round()))
+                .child(emoji_presentation(&text))
+                .into_any_element()
+        };
         // Teams draws reactions with its own emoji pictures.
         return StillEmoticon::new(label, size, font).into_any_element();
     };
