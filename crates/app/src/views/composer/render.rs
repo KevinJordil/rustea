@@ -444,6 +444,7 @@ impl Render for Composer {
         let menu_composer = composer.clone();
         let input = Textarea::new(&self.input)
             .line_box_height(px(COMPOSER_BUTTON_SIZE))
+            .text_size(px(COMPOSER_TEXT_SIZE))
             .appearance(false)
             .bordered(false)
             .context_menu(move |menu, _, cx| match menu_composer.upgrade() {
@@ -940,13 +941,23 @@ impl Render for Composer {
                             .debug_selector(|| COMPOSER_BOX_TAG.into())
                             .relative()
                             .w_full()
-                            .rounded(px(12.))
-                            .bg(theme::surface_raised())
+                            // Teams: a 4 px box in the bubble colour with a grey outline,
+                            // underlined in the accent while it has focus.
+                            .rounded(px(COMPOSER_RADIUS))
+                            .bg(theme::bubble_other())
                             .border_1()
-                            .border_color(if focused {
-                                theme::accent()
-                            } else {
-                                transparent_black()
+                            .border_color(theme::border_strong())
+                            .when(focused, |composer| {
+                                composer.child(
+                                    div()
+                                        .absolute()
+                                        .left_0()
+                                        .right_0()
+                                        .bottom_0()
+                                        .h(px(COMPOSER_FOCUS_LINE))
+                                        .rounded_b(px(COMPOSER_RADIUS))
+                                        .bg(theme::accent()),
+                                )
                             })
                             .child(
                                 canvas(

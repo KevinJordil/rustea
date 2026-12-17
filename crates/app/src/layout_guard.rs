@@ -6140,6 +6140,11 @@ const OUTLINE_ALLOWLIST: &[(&str, &str, &str)] = &[
         "Teams outlines every reaction pill under the bubble, and the own one in the accent",
     ),
     (
+        "views/composer/render.rs",
+        "theme::border_strong()",
+        "Teams outlines the message box in grey and underlines it in the accent on focus",
+    ),
+    (
         "views/message_actions.rs",
         "theme::border_strong()",
         "the add-reaction pill is outlined like the reaction pills beside it, as in Teams",

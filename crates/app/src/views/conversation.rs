@@ -2184,15 +2184,22 @@ impl Render for ConversationView {
             .when(
                 !in_feed && !recap_active && !self.shared_active(),
                 |column| match &forward_selection {
-                    Some(snapshot) => {
-                        column.child(runway(self.render_forward_footer(snapshot, cx), comfy))
-                    }
+                    Some(snapshot) => column.child(runway(
+                        composer_lane(self.render_forward_footer(snapshot, cx)),
+                        comfy,
+                    )),
                     None => column.child(runway(
-                        v_flex()
-                            .w_full()
-                            .children(self.render_absence_notice(cx))
-                            .children(self.render_proposal_card(free_writing_floats, window, cx))
-                            .child(self.composer.clone()),
+                        composer_lane(
+                            v_flex()
+                                .w_full()
+                                .children(self.render_absence_notice(cx))
+                                .children(self.render_proposal_card(
+                                    free_writing_floats,
+                                    window,
+                                    cx,
+                                ))
+                                .child(self.composer.clone()),
+                        ),
                         comfy,
                     )),
                 },
@@ -2487,6 +2494,18 @@ fn add_people_button(app: &Entity<AppState>, chat_id: &str) -> AnyElement {
         .tooltip(tr("members.add_people"))
         .on_click(move |_, window, cx| open_add_people(&app, &chat_id, true, window, cx))
         .into_any_element()
+}
+
+/// Teams lines the composer up with the bubbles: after the avatar column, and clear of the
+/// receipt column on the right.
+fn composer_lane(content: impl IntoElement) -> Div {
+    div()
+        .w_full()
+        .pl(px(
+            super::message_row::AVATAR_SIZE + super::message_row::AVATAR_GAP
+        ))
+        .pr(px(super::message_row::RECEIPT_GUTTER))
+        .child(content)
 }
 
 fn runway(content: impl IntoElement, comfy: bool) -> AnyElement {

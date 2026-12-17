@@ -78,7 +78,7 @@ const COMPACT_SERIES_GAP: f32 = 1.;
 const COMPACT_BUBBLE_PADDING_Y: f32 = 4.;
 pub(super) const BODY_SIZE: f32 = 14.;
 /// Room right of own bubbles for the send state and read receipt, as in Teams.
-const RECEIPT_GUTTER: f32 = 22.;
+pub(super) const RECEIPT_GUTTER: f32 = 22.;
 const RECEIPT_SIZE: f32 = 14.;
 const RECEIPT_BOTTOM: f32 = 2.;
 const BODY_LINE_HEIGHT: f32 = 20.;

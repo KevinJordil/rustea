@@ -138,6 +138,23 @@ pub enum Receipt {
     ReadLive,
 }
 
+/// Teams shows read receipts in group chats of up to this many people, members included.
+pub const GROUP_RECEIPT_LIMIT: usize = 20;
+
+/// The mark beside the latest own message. In a group, Teams shows the eye only once every
+/// other member has read the message (the tooltip names who did before that), and no read
+/// state at all past `GROUP_RECEIPT_LIMIT` people.
+pub fn receipt_of(state: &teams_core::ReceiptState) -> Receipt {
+    match state {
+        teams_core::ReceiptState::Read {
+            readers,
+            total_others,
+        } if *total_others < GROUP_RECEIPT_LIMIT && readers.len() >= *total_others => Receipt::Read,
+        teams_core::ReceiptState::Read { .. } | teams_core::ReceiptState::Sent => Receipt::Sent,
+        teams_core::ReceiptState::Unknown => Receipt::Hidden,
+    }
+}
+
 pub fn receipt_label(state: &teams_core::ReceiptState) -> Option<String> {
     match state {
         teams_core::ReceiptState::Sent => Some(app_base::ui_locale::tr("state.receipt.sent")),
@@ -1363,6 +1380,32 @@ mod tests {
             Some("Sent")
         );
         assert_eq!(receipt_label(&teams_core::ReceiptState::Unknown), None);
+    }
+
+    #[test]
+    fn a_group_message_shows_seen_only_once_everyone_read_it() {
+        let reader = |name: &str| teams_core::ReceiptReader {
+            name: name.into(),
+            at: Utc::now(),
+        };
+        let read = |readers: usize, total_others| {
+            receipt_of(&teams_core::ReceiptState::Read {
+                readers: (0..readers)
+                    .map(|index| reader(&index.to_string()))
+                    .collect(),
+                total_others,
+            })
+        };
+        assert_eq!(read(1, 1), Receipt::Read);
+        assert_eq!(read(1, 3), Receipt::Sent);
+        assert_eq!(read(3, 3), Receipt::Read);
+        assert_eq!(read(19, 19), Receipt::Read);
+        assert_eq!(read(20, 20), Receipt::Sent);
+        assert_eq!(receipt_of(&teams_core::ReceiptState::Sent), Receipt::Sent);
+        assert_eq!(
+            receipt_of(&teams_core::ReceiptState::Unknown),
+            Receipt::Hidden
+        );
     }
 
     fn record(id: &str, reply_to: Option<&str>, hour: u32, day: u32) -> MessageRecord {

@@ -88,6 +88,10 @@ pub const MENTION_POPUP_TAG: &str = "composer/mention-popup";
 const DEMO_UPLOAD_STEPS: u8 = 10;
 const SEND_DIVIDER_HEIGHT: f32 = 20.;
 const COMPOSER_ICON_SIZE: f32 = 20.;
+/// Typed text matches the message text, as in Teams.
+const COMPOSER_TEXT_SIZE: f32 = 14.;
+const COMPOSER_RADIUS: f32 = 4.;
+const COMPOSER_FOCUS_LINE: f32 = 2.;
 const COMPOSER_BUTTON_SIZE: f32 = 32.;
 const COMPOSER_BUTTON_INSET: f32 = 6.;
 pub const COMPOSER_BOX_TAG: &str = "composer";
