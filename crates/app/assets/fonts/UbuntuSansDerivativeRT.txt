@@ -1,0 +1,10 @@
+UbuntuSansDerivativeRT-{Regular,SemiBold,Bold,Italic}.ttf
+
+Static instances (wdth 100; wght 400, 600, 700; italic 400) of the Ubuntu Sans
+variable fonts, made with fontTools.varLib.instancer. Only the instancing and the
+names changed; per clause 2(c) of the licence the family is renamed
+"Ubuntu Sans derivative RT".
+
+Copyright 2011, 2022, 2023 Canonical Ltd.
+Licensed under the Ubuntu Font Licence 1.0, see UFL.txt or
+https://ubuntu.com/legal/font-licence

@@ -343,7 +343,7 @@ mod frames {
     const PROPOSAL_CHAT: &str = "demo-chat-release";
     const REACTION_CHAT: &str = "demo-chat-mara";
     const IMPORTANCE_CHATS: [&str; 2] = ["demo-chat-priya", "demo-chat-atlas"];
-    const IMPORTANCE_LABEL_INSET_X: f32 = 12.;
+    const IMPORTANCE_LABEL_INSET_X: f32 = 16.;
     const AGENT_TAGS: [&str; 4] = [
         PROPOSAL_CARD,
         PROPOSAL_THUMBNAILS,
@@ -1404,7 +1404,7 @@ mod frames {
             .filter_map(|tag| visual.debug_bounds(tag))
             .map(|bubble| {
                 (
-                    point(bubble.left() + px(14.), bubble.top() + px(18.)),
+                    point(bubble.left() + px(18.), bubble.top() + px(18.)),
                     point(bubble.right() - px(4.), bubble.top() + px(18.)),
                 )
             })
@@ -4267,7 +4267,7 @@ mod frames {
             Box::leak(channel_row_selector("demo-channel-1-2").into_boxed_str());
         let below: &'static str =
             Box::leak(chat_row_selector("demo-chat-release").into_boxed_str());
-        for (previews, height) in [(true, 54.), (false, 32.)] {
+        for (previews, height) in [(true, 54.), (false, 33.5)] {
             visual.update(|_, cx| {
                 app.update(cx, |state, cx| {
                     state.set_chat_section(ChatSection::MessagePreviews, previews, cx)

@@ -12,7 +12,23 @@ pub use schemes::{
     set_active_scheme, set_active_shade, set_thread_scheme, set_thread_shade,
 };
 
+/// Bundled family, used when none of `SYSTEM_FAMILIES` is installed.
 const FONT_FAMILY: &str = "Google Sans Flex";
+/// Families Teams renders with, in order: Segoe UI where it is installed (Windows), then the
+/// static Ubuntu Sans instances bundled on Linux. The installed Ubuntu Sans is a variable font,
+/// which the text system draws at one weight only, so it is not used directly.
+const SYSTEM_FAMILIES: [&str; 2] = ["Segoe UI", LINUX_FAMILY];
+const LINUX_FAMILY: &str = "Ubuntu Sans derivative RT";
+#[cfg(target_os = "linux")]
+const LINUX_FONT_FILES: [&[u8]; 4] = [
+    include_bytes!("../../app/assets/fonts/UbuntuSansDerivativeRT-Regular.ttf"),
+    include_bytes!("../../app/assets/fonts/UbuntuSansDerivativeRT-SemiBold.ttf"),
+    include_bytes!("../../app/assets/fonts/UbuntuSansDerivativeRT-Bold.ttf"),
+    include_bytes!("../../app/assets/fonts/UbuntuSansDerivativeRT-Italic.ttf"),
+];
+#[cfg(not(target_os = "linux"))]
+const LINUX_FONT_FILES: [&[u8]; 0] = [];
+static ACTIVE_FAMILY: std::sync::OnceLock<SharedString> = std::sync::OnceLock::new();
 const MONO_FAMILIES: [&str; 2] = ["Cascadia Code", "Consolas"];
 const BASE_FONT_SIZE: f32 = 14.;
 const FONT_FILES: [&[u8]; 4] = [
@@ -51,6 +67,7 @@ pub fn load_fonts(cx: &mut App) {
     let fonts = FONT_FILES
         .iter()
         .chain(PLATFORM_FONT_FILES.iter())
+        .chain(LINUX_FONT_FILES.iter())
         .map(|bytes| Cow::Borrowed(*bytes))
         .collect();
     let _ = cx.text_system().add_fonts(fonts);
@@ -58,6 +75,14 @@ pub fn load_fonts(cx: &mut App) {
 
 pub fn apply(cx: &mut App) {
     let installed = cx.text_system().all_font_names();
+    let family = ACTIVE_FAMILY
+        .get_or_init(|| {
+            SYSTEM_FAMILIES
+                .iter()
+                .find(|family| installed.iter().any(|name| name == *family))
+                .map_or_else(|| FONT_FAMILY.into(), |family| SharedString::from(*family))
+        })
+        .clone();
     let mono = MONO_FAMILIES
         .iter()
         .find(|family| installed.iter().any(|name| name == *family))
@@ -69,7 +94,7 @@ pub fn apply(cx: &mut App) {
     };
     Theme::change(mode, None, cx);
     Theme::update(cx, |theme| {
-        theme.font_family = FONT_FAMILY.into();
+        theme.font_family = family;
         theme.font_size = px(BASE_FONT_SIZE);
         if let Some(mono) = mono {
             theme.mono_font_family = mono;
@@ -187,7 +212,10 @@ pub trait ElevatedSurface: Styled + Sized {
 impl<T: Styled + Sized> ElevatedSurface for T {}
 
 pub fn font_family() -> SharedString {
-    FONT_FAMILY.into()
+    ACTIVE_FAMILY
+        .get()
+        .cloned()
+        .unwrap_or_else(|| FONT_FAMILY.into())
 }
 
 pub fn background() -> Hsla {

@@ -3,6 +3,9 @@ use super::*;
 use super::super::avatar::{bot_tile, person_avatar, spec_avatar, team_avatar, with_presence};
 use super::super::call_controls::header_call_controls;
 use super::super::channel_tabs::HEADER_TITLE_MAX_WIDTH;
+
+/// Chat title size and weight as in the Teams chat header.
+const HEADER_TITLE_SIZE: f32 = 18.;
 use super::super::chat_members::members_popover;
 use super::super::chat_pop_out;
 use super::super::find_panel::{FindPanel, FindPanelEvent};
@@ -332,8 +335,8 @@ impl ConversationView {
                             .child(
                                 div()
                                     .truncate()
-                                    .text_size(px(15.))
-                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_size(px(HEADER_TITLE_SIZE))
+                                    .font_weight(FontWeight::BOLD)
                                     .text_color(theme::text())
                                     .map(|title| match names_title {
                                         Some(names) => title.child(names),

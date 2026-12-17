@@ -37,7 +37,7 @@ fn unknown_author() -> String {
 }
 const TEAMS_EMOTICON_SIZE: &str = "50";
 const SERIES_GAP_MINUTES: i64 = 5;
-const CORNER_RADIUS: f32 = 14.;
+const CORNER_RADIUS: f32 = 4.;
 const CORNER_SERIES: f32 = 4.;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2209,19 +2209,14 @@ mod tests {
     }
 
     #[test]
-    fn corners_match_the_mockup_for_other_senders() {
-        assert_eq!(corners(false, false, false), [14., 14., 14., 14.]);
-        assert_eq!(corners(false, false, true), [14., 14., 14., 4.]);
-        assert_eq!(corners(false, true, true), [4., 14., 14., 4.]);
-        assert_eq!(corners(false, true, false), [4., 14., 14., 14.]);
-    }
-
-    #[test]
-    fn corners_match_the_mockup_for_own_messages() {
-        assert_eq!(corners(true, false, false), [14., 14., 14., 14.]);
-        assert_eq!(corners(true, false, true), [14., 14., 4., 14.]);
-        assert_eq!(corners(true, true, true), [14., 4., 4., 14.]);
-        assert_eq!(corners(true, true, false), [14., 4., 14., 14.]);
+    fn corners_are_the_same_on_every_bubble_as_in_teams() {
+        for own in [false, true] {
+            for has_prev in [false, true] {
+                for has_next in [false, true] {
+                    assert_eq!(corners(own, has_prev, has_next), [4.; 4]);
+                }
+            }
+        }
     }
 
     #[test]

@@ -55,11 +55,19 @@ pub(crate) mod chat_filter_bar;
 pub const SIDEBAR_SCROLL_DIVIDER: &str = "shell/islands/sidebar/divider-scroll";
 const COLLAPSED_TEAMS_META_KEY: &str = "sidebar_collapsed_teams";
 const ROW_HEIGHT: f32 = 54.;
+/// Insets of the list rows, as in the Teams chat list.
+const ROW_MARGIN_X: f32 = 16.;
+const ROW_PADDING_X: f32 = 16.;
+const COMPACT_ROW_HEIGHT: f32 = 33.5;
 const ROW_MORE_TOP: f32 = 6.;
 const ROW_MORE_RIGHT: f32 = 6.;
 const PROPOSAL_DOT_SIZE: f32 = 8.;
 const PINNED_CHANNEL_HEIGHT: f32 = 48.;
-const SECTION_HEIGHT: f32 = 30.;
+const SECTION_HEIGHT: f32 = 38.;
+/// Section headers as in Teams: the chevron in the margin, the label in the avatar column.
+const SECTION_PADDING_X: f32 = 4.;
+const SECTION_CHEVRON_GAP: f32 = 2.;
+const SECTION_LABEL_SIZE: f32 = 14.;
 const SECTION_GAP: f32 = 4.;
 const QUICK_VIEWS_SECTION_ID: &str = "quick-views";
 const QUICK_ROW_HEIGHT: f32 = 32.;
@@ -105,7 +113,11 @@ fn proposal_label(agent: &str) -> String {
 }
 
 fn chat_row_height(compact: bool) -> f32 {
-    if compact { 32. } else { ROW_HEIGHT }
+    if compact {
+        COMPACT_ROW_HEIGHT
+    } else {
+        ROW_HEIGHT
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -837,10 +849,10 @@ impl SidebarView {
     fn draft_row(&self) -> impl IntoElement {
         h_flex()
             .id("new-chat-draft")
-            .mx(px(6.))
+            .mx(px(ROW_MARGIN_X))
             .h(px(ROW_HEIGHT))
             .flex_none()
-            .px(px(10.))
+            .px(px(ROW_PADDING_X))
             .gap(px(12.))
             .items_center()
             .rounded(px(8.))
@@ -891,9 +903,9 @@ impl SidebarView {
             .id(SharedString::from(format!("section-{}", section.id)))
             .h(px(SECTION_HEIGHT))
             .mt(px(SECTION_GAP))
-            .mx(px(6.))
-            .px(px(10.))
-            .gap(px(6.))
+            .mx(px(ROW_MARGIN_X))
+            .px(px(SECTION_PADDING_X))
+            .gap(px(SECTION_CHEVRON_GAP))
             .items_center()
             .rounded(px(6.))
             .cursor_pointer()
@@ -927,13 +939,12 @@ impl SidebarView {
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .text_size(px(12.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(theme::text_soft())
+                    .text_size(px(SECTION_LABEL_SIZE))
+                    .text_color(theme::text_muted())
                     .child(emoji_label(
                         section.name.clone().into(),
-                        FontWeight::SEMIBOLD,
-                        theme::text_soft(),
+                        FontWeight::NORMAL,
+                        theme::text_muted(),
                     )),
             )
             .when(section.collapsed && section.unread_chats > 0, |header| {
@@ -960,9 +971,9 @@ impl SidebarView {
             .h(px(SECTION_HEIGHT))
             .flex_none()
             .mt(px(SECTION_GAP))
-            .mx(px(6.))
-            .px(px(10.))
-            .gap(px(6.))
+            .mx(px(ROW_MARGIN_X))
+            .px(px(SECTION_PADDING_X))
+            .gap(px(SECTION_CHEVRON_GAP))
             .items_center()
             .rounded(px(6.))
             .cursor_pointer()
@@ -979,9 +990,8 @@ impl SidebarView {
             .child(
                 div()
                     .flex_1()
-                    .text_size(px(12.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(theme::text_soft())
+                    .text_size(px(SECTION_LABEL_SIZE))
+                    .text_color(theme::text_muted())
                     .child(tr("sidebar.quick_views")),
             );
         if collapsed {
@@ -1044,8 +1054,8 @@ impl SidebarView {
             .debug_selector(move || quick_view_selector(view))
             .h(px(QUICK_ROW_HEIGHT))
             .flex_none()
-            .mx(px(6.))
-            .px(px(10.))
+            .mx(px(ROW_MARGIN_X))
+            .px(px(ROW_PADDING_X))
             .gap(px(10.))
             .items_center()
             .rounded(px(8.))
@@ -1076,8 +1086,8 @@ impl SidebarView {
         };
         div()
             .id(SharedString::from(format!("see-more-{}", section.id)))
-            .mx(px(6.))
-            .pl(px(10. + AVATAR_SIZE + 12.))
+            .mx(px(ROW_MARGIN_X))
+            .pl(px(ROW_PADDING_X + AVATAR_SIZE + 12.))
             .h(px(SEE_MORE_HEIGHT))
             .flex()
             .items_center()
@@ -1163,7 +1173,7 @@ impl SidebarView {
             .gap(px(8.))
             .items_baseline()
             .child(name)
-            .child(time);
+            .when(!compact, |title| title.child(time));
         let lines = if compact {
             h_flex()
                 .flex_1()
@@ -1273,10 +1283,10 @@ impl SidebarView {
             .debug_selector(|| chat_row_selector(&item.id))
             .group(row_group)
             .relative()
-            .mx(px(6.))
+            .mx(px(ROW_MARGIN_X))
             .h(px(chat_row_height(compact)))
             .flex_none()
-            .px(px(10.))
+            .px(px(ROW_PADDING_X))
             .gap(px(12.))
             .items_center()
             .rounded(px(8.))
@@ -1460,7 +1470,10 @@ impl SidebarView {
                 list = with_spacer(list, &mut skipped_height);
                 list = list.child(
                     div()
-                        .ml(px(16.))
+                        .ml(px(ROW_MARGIN_X
+                            + SECTION_PADDING_X
+                            + 12.
+                            + SECTION_CHEVRON_GAP))
                         .mr(px(16.))
                         .h(px(HINT_HEIGHT))
                         .flex()
@@ -1562,9 +1575,9 @@ impl SidebarView {
         h_flex()
             .id(SharedString::from(format!("pinned-{channel_id}")))
             .debug_selector(|| channel_row_selector(channel_id))
-            .mx(px(6.))
+            .mx(px(ROW_MARGIN_X))
             .h(px(height))
-            .px(px(10.))
+            .px(px(ROW_PADDING_X))
             .gap(px(12.))
             .items_center()
             .rounded(px(8.))
@@ -1686,10 +1699,10 @@ impl SidebarView {
             TEAM_ROW_HEIGHT,
             h_flex()
                 .id(SharedString::from(format!("team-{team_id}")))
-                .mx(px(6.))
+                .mx(px(ROW_MARGIN_X))
                 .h(px(TEAM_ROW_HEIGHT))
                 .flex_none()
-                .px(px(10.))
+                .px(px(ROW_PADDING_X))
                 .gap(px(8.))
                 .items_center()
                 .rounded(px(8.))
@@ -1805,7 +1818,7 @@ impl SidebarView {
         h_flex()
             .id(id)
             .debug_selector(|| SEE_ALL_CHANNELS_TAG.into())
-            .mx(px(6.))
+            .mx(px(ROW_MARGIN_X))
             .h(px(CHANNEL_ROW_HEIGHT))
             .flex_none()
             .pl(px(CHANNEL_INDENT))
@@ -1834,7 +1847,7 @@ impl SidebarView {
     ) -> impl IntoElement {
         h_flex()
             .id(id)
-            .mx(px(6.))
+            .mx(px(ROW_MARGIN_X))
             .h(px(REVEAL_ROW_HEIGHT))
             .flex_none()
             .pl(px(indent))
@@ -1877,7 +1890,7 @@ impl SidebarView {
         h_flex()
             .id(SharedString::from(format!("channel-{}", channel.id)))
             .debug_selector(|| CHANNEL_ROW_TAG.into())
-            .mx(px(6.))
+            .mx(px(ROW_MARGIN_X))
             .h(px(CHANNEL_ROW_HEIGHT))
             .flex_none()
             .pl(px(CHANNEL_INDENT))

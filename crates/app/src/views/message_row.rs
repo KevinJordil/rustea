@@ -69,19 +69,24 @@ pub const BUBBLE_TAGS: [&str; 12] = [
     "message-bubble/11",
 ];
 pub const IMPORTANCE_LABEL_TAG: &str = "message-importance-label";
-pub(super) const AVATAR_SIZE: f32 = 28.;
-pub(super) const AVATAR_GAP: f32 = 8.;
-const SERIES_START_GAP: f32 = 8.;
+pub(super) const AVATAR_SIZE: f32 = 32.;
+pub(super) const AVATAR_GAP: f32 = 10.;
+const SERIES_START_GAP: f32 = 14.;
 const SERIES_GAP: f32 = 2.;
 const COMPACT_SERIES_START_GAP: f32 = 4.;
 const COMPACT_SERIES_GAP: f32 = 1.;
 const COMPACT_BUBBLE_PADDING_Y: f32 = 4.;
-pub(super) const BODY_SIZE: f32 = 13.5;
+pub(super) const BODY_SIZE: f32 = 14.;
+const BODY_LINE_HEIGHT: f32 = 20.;
+/// Name and time line above a series, as in Teams.
+const AUTHOR_SIZE: f32 = 12.;
+const AUTHOR_LINE_HEIGHT: f32 = 16.;
+const AUTHOR_GAP: f32 = 4.;
 const MAX_WIDTH_RATIO: f32 = 0.7;
 /// A message with a table may take nearly the whole row before the table wraps, as in Teams.
 const TABLE_WIDTH_RATIO: f32 = 0.9;
 const NARROW_BUBBLE_WIDTH: f32 = 300.;
-const BUBBLE_PADDING_Y: f32 = 8.;
+const BUBBLE_PADDING_Y: f32 = 9.5;
 const META_BOTTOM_INSET: f32 = 4.;
 const META_RIGHT_INSET: f32 = 8.;
 const META_SIZE: f32 = 11.;
@@ -91,9 +96,10 @@ const FORWARDED_SIZE: f32 = 11.;
 const IMPORTANCE_LABEL_SIZE: f32 = 12.;
 const IMPORTANCE_LINE_HEIGHT: f32 = 16.;
 const COMPACT_IMPORTANCE_LINE_HEIGHT: f32 = 14.;
-pub(super) const BUBBLE_PADDING_X: f32 = 12.;
-/// Advance of the no-break space that reserves the time's room: 489/2000 em in Google Sans Flex Regular at `BODY_SIZE`.
-const TIME_ROOM_WIDTH: f32 = 3.3;
+pub(super) const BUBBLE_PADDING_X: f32 = 16.;
+/// Advance of the no-break space that reserves the meta's room: 229/1000 em in Ubuntu Sans at `BODY_SIZE`,
+/// the narrowest of the UI families, so the room is never too small.
+const TIME_ROOM_WIDTH: f32 = 3.2;
 const PULSE_PERIOD: Duration = Duration::from_millis(1600);
 const RECEIPT_FADE_PERIOD: Duration = Duration::from_millis(600);
 pub const JUMP_HIGHLIGHT_PERIOD: Duration = Duration::from_millis(2400);
@@ -408,7 +414,7 @@ fn bubble(
                 .py(px(bubble_padding_y(extras.compact)))
         })
         .text_size(px(BODY_SIZE))
-        .line_height(relative(1.45));
+        .line_height(px(BODY_LINE_HEIGHT));
     if row.deleted {
         return element
             .border_1()
@@ -473,7 +479,8 @@ fn bubble(
         || row.meeting_link.is_some()
         || row.link_preview.is_some()
         || !cards.is_empty();
-    let padded_blocks = if has_reactions || trailing_content || jumbo.is_some() {
+    let meta_visible = bubble_meta_visible(row, own, saved);
+    let padded_blocks = if !meta_visible || has_reactions || trailing_content || jumbo.is_some() {
         None
     } else {
         with_meta_room(&row.blocks, meta_room(row, own, saved))
@@ -534,15 +541,17 @@ fn bubble(
                 } else {
                     pills.flex_auto()
                 })
-                .child(shifted_right(
-                    h_flex()
-                        .flex_none()
-                        .mb(px(META_BOTTOM_INSET - bubble_padding_y(extras.compact)))
-                        .child(bubble_meta(row, index, own, saved)),
-                    jumbo.is_some(),
-                )),
+                .when(meta_visible, |line| {
+                    line.child(shifted_right(
+                        h_flex()
+                            .flex_none()
+                            .mb(px(META_BOTTOM_INSET - bubble_padding_y(extras.compact)))
+                            .child(bubble_meta(row, index, own, saved)),
+                        jumbo.is_some(),
+                    ))
+                }),
         );
-    } else if !meta_inline {
+    } else if meta_visible && !meta_inline {
         content = content.child(shifted_right(
             h_flex()
                 .justify_end()
@@ -664,7 +673,9 @@ fn bubble_meta(row: &MessageRow, index: usize, own: bool, saved: bool) -> Div {
         .line_height(px(14.))
         .italic()
         .text_color(tint)
-        .when(row.edited, |meta| meta.child(tr("message_row.edited")))
+        .when(row.edited && row.series.has_prev, |meta| {
+            meta.child(tr("message_row.edited"))
+        })
         .when(saved, |meta| {
             meta.child(icon(
                 IconName::Bookmark,
@@ -672,7 +683,6 @@ fn bubble_meta(row: &MessageRow, index: usize, own: bool, saved: bool) -> Div {
                 theme::accent_text(),
             ))
         })
-        .child(row.time.clone())
         .when(own && row.delivery == Delivery::Sending, |meta| {
             meta.child(symbol("schedule", META_CHECK_SIZE, tint))
         })
@@ -782,17 +792,42 @@ pub fn render_skeleton_row(skeleton: &Skeleton, index: usize) -> AnyElement {
 }
 
 fn meta_room(row: &MessageRow, own: bool, saved: bool) -> usize {
-    let mut width = 12. + row.time.chars().count() as f32 * 6.;
+    let mut width = 12.;
     if saved {
         width += SAVED_MARK_SIZE + 4.;
     }
-    if row.edited {
+    if row.edited && row.series.has_prev {
         width += 56.;
     }
     if own {
         width += META_CHECK_SIZE + 4.;
     }
     (width / TIME_ROOM_WIDTH).ceil() as usize
+}
+
+/// Teams shows the time and "Edited" above a series, so the bubble keeps only marks and receipts.
+fn bubble_meta_visible(row: &MessageRow, own: bool, saved: bool) -> bool {
+    saved
+        || (row.edited && row.series.has_prev)
+        || matches!(row.delivery, Delivery::Scheduled(_))
+        || (own && row.delivery == Delivery::Sending)
+        || (own && row.delivery == Delivery::Delivered && row.receipt != Receipt::Hidden)
+}
+
+/// Time line above the first bubble of a series: author (others only), time and "Edited".
+fn series_header(row: &MessageRow, author: Option<AnyElement>, own: bool) -> Div {
+    h_flex()
+        .gap(px(8.))
+        .items_baseline()
+        .h(px(AUTHOR_LINE_HEIGHT))
+        .mb(px(AUTHOR_GAP - 2.))
+        .when(own, |line| line.justify_end())
+        .text_size(px(AUTHOR_SIZE))
+        .line_height(px(AUTHOR_LINE_HEIGHT))
+        .text_color(theme::text_muted())
+        .children(author)
+        .child(row.time.clone())
+        .when(row.edited, |line| line.child(tr("message_row.edited")))
 }
 
 fn with_meta_room(blocks: &[Block], room: usize) -> Option<Vec<Block>> {
@@ -897,18 +932,18 @@ fn others_row(
         ))
         .items_start();
     if first {
-        column = column.child(
-            h_flex().gap(px(8.)).items_baseline().pl(px(2.)).child(
+        column = column.child(series_header(
+            row,
+            Some(
                 opens_profile(
                     div().id(ElementId::Name(format!("author-{index}").into())),
                     profile_user,
                 )
-                .text_size(px(12.))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(theme::text_soft())
-                .child(author.clone()),
+                .child(author.clone())
+                .into_any_element(),
             ),
-        );
+            false,
+        ));
     }
     column = column.child(bubble(row, index, false, directory, extras, cx));
     column = column.children(agent_chip(agent_run));
@@ -945,6 +980,7 @@ fn others_row(
             )
             .w(px(AVATAR_SIZE))
             .flex_none()
+            .when(first, |lead| lead.mt(px(AUTHOR_LINE_HEIGHT + AUTHOR_GAP)))
             .child(lead),
         )
         .child(column)
@@ -962,6 +998,9 @@ fn own_row(
     let agent_run = extras.agent_run.take();
     let reaction_proposal = extras.reaction_proposal.take();
     let mut column = v_flex().w_full().items_end().gap(px(2.));
+    if !row.series.has_prev {
+        column = column.child(series_header(row, None, true));
+    }
     column = column.child(
         h_flex().w_full().justify_end().child(
             div()

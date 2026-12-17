@@ -23,6 +23,8 @@ pub const FILTER_EMPTY_TAG: &str = "shell/islands/sidebar/chat-filter-empty";
 const INPUT_HEIGHT: f32 = 32.;
 const PILL_HEIGHT: f32 = 24.;
 const SIDE_INSET: f32 = 16.;
+/// The pills line up with the chat avatars, as in Teams.
+const PILLS_INSET: f32 = 32.;
 
 impl SidebarView {
     pub fn toggle_filter_box(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -212,7 +214,7 @@ impl SidebarView {
             .collect();
         h_flex()
             .debug_selector(|| FILTER_PILLS_TAG.into())
-            .px(px(SIDE_INSET))
+            .px(px(PILLS_INSET))
             .flex_wrap()
             .gap(px(6.))
             .children(pills)
