@@ -117,6 +117,40 @@ impl RenderOnce for JumboEmoticon {
     }
 }
 
+/// A Teams emoji drawn still, as Teams draws reactions; `fallback` (the font glyph) stands
+/// in while the picture loads, if it cannot, or for an emoji Teams has no picture of.
+#[derive(IntoElement)]
+pub struct StillEmoticon {
+    glyph: String,
+    size: f32,
+    fallback: AnyElement,
+}
+
+impl StillEmoticon {
+    pub fn new(glyph: &str, size: f32, fallback: AnyElement) -> Self {
+        StillEmoticon {
+            glyph: glyph.to_owned(),
+            size,
+            fallback,
+        }
+    }
+}
+
+impl RenderOnce for StillEmoticon {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let Some(resolved) = emoticons::resolve(None, &self.glyph) else {
+            return self.fallback;
+        };
+        match window.use_asset::<StripLoader>(&resolved.strip_source(), cx) {
+            Some(Ok(images)) => img(ImageSource::Render(images.still.clone()))
+                .size(px(self.size))
+                .flex_none()
+                .into_any_element(),
+            _ => self.fallback,
+        }
+    }
+}
+
 pub fn jumbo_row(
     message_key: &str,
     jumbo: &[JumboEmoji],

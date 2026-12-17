@@ -12,6 +12,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
+use super::jumbo_emoji::StillEmoticon;
 use super::reaction_picker::{DoneHandler, PickHandler, ReactionPicker};
 use super::toolbar_placement::{HoverChange, TOOLBAR_HEIGHT, toolbar_slot};
 use super::widgets::{fluent_icon, icon};
@@ -26,6 +27,10 @@ use crate::theme::{self, ElevatedSurface as _};
 const BAR_BUTTON: f32 = 30.;
 const BAR_PADDING: f32 = 3.;
 const BAR_ICON: f32 = 16.;
+/// Fluent icons sit on a 20 px grid, as in the Teams hover bar.
+const BAR_FLUENT_ICON: f32 = 20.;
+/// The quick reaction pictures, as Teams sizes them in its hover bar.
+const QUICK_EMOJI_SIZE: f32 = 20.;
 const DELEGATE_ITEM_WIDTH: f32 = 188.;
 const DELEGATE_AGENT_SIZE: f32 = 11.;
 const ADD_REACTION_ICON: f32 = 16.;
@@ -98,11 +103,15 @@ pub(super) fn bar_button(id: ElementId) -> Stateful<Div> {
 pub(super) fn reaction_button(menu: &MessageMenu, glyph: &str, index: usize) -> AnyElement {
     let (react, done, picked) = (menu.react.clone(), menu.done.clone(), glyph.to_owned());
     let selected = menu.mine.contains(&reaction_glyph(glyph));
-    bar_button(element_id(&format!("quick-reaction-{index}"), &menu.key))
+    let font = div()
         .text_size(px(17.))
         .font_family(theme::EMOJI_FONT_FAMILY)
-        .when(selected, |button| button.bg(theme::reaction_on_own()))
         .child(emoji_presentation(glyph))
+        .into_any_element();
+    bar_button(element_id(&format!("quick-reaction-{index}"), &menu.key))
+        .when(selected, |button| button.bg(theme::reaction_on_own()))
+        // Teams draws its quick reactions with its own emoji pictures.
+        .child(StillEmoticon::new(glyph, QUICK_EMOJI_SIZE, font))
         .on_click(move |_, window, cx| {
             cx.stop_propagation();
             react(&picked, window, cx);
@@ -170,7 +179,11 @@ fn picker_popover(
 
 pub(super) fn picker_button(menu: &MessageMenu, cx: &App) -> AnyElement {
     let trigger = Button::new(element_id("add-reaction", &menu.key))
-        .child(icon(IconName::Plus, BAR_ICON, theme::text_soft()))
+        .child(fluent_icon(
+            "emoji_add",
+            BAR_FLUENT_ICON,
+            theme::text_soft(),
+        ))
         .custom(bar_variant(cx))
         .rounded(px(7.))
         .size(px(BAR_BUTTON));
@@ -502,7 +515,18 @@ pub fn message_toolbar(menu: MessageMenu, cx: &App) -> AnyElement {
             .bg(theme::popup_hover())
             .into_any_element(),
     );
-    if let Some(reply) = menu.reply.clone() {
+    if let Some(edit) = menu.edit.clone() {
+        // Teams offers the pencil on one's own messages, where reply and agents stay in "…".
+        children.push(
+            bar_button(element_id("toolbar-edit", &menu.key))
+                .child(fluent_icon("edit", BAR_FLUENT_ICON, theme::text_soft()))
+                .on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    edit(window, cx);
+                })
+                .into_any_element(),
+        );
+    } else if let Some(reply) = menu.reply.clone() {
         children.push(
             bar_button(element_id("toolbar-reply", &menu.key))
                 .child(icon(IconName::Reply, 16., theme::text_soft()))
@@ -513,7 +537,7 @@ pub fn message_toolbar(menu: MessageMenu, cx: &App) -> AnyElement {
                 .into_any_element(),
         );
     }
-    if !menu.delegate.is_empty() {
+    if menu.edit.is_none() && !menu.delegate.is_empty() {
         children.push(delegate_button(&menu, cx));
     }
     children.push(more_button(&menu, cx));

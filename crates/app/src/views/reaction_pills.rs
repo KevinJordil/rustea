@@ -9,6 +9,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::avatar::person_avatar;
+use super::jumbo_emoji::StillEmoticon;
 use super::reaction_picker::PickHandler;
 use crate::data::Directory;
 use crate::emoticons::emoji_presentation;
@@ -58,7 +59,7 @@ pub struct ReactionControls {
 
 fn reaction_emoji(glyph: &str, label: &str, size: f32, directory: &Directory) -> AnyElement {
     let Some(image) = custom_emoji_image(glyph) else {
-        return div()
+        let font = div()
             .flex_none()
             .h(px(size))
             .text_size(px(size))
@@ -66,6 +67,8 @@ fn reaction_emoji(glyph: &str, label: &str, size: f32, directory: &Directory) ->
             .line_height(px(size - 2. * (size * EMOJI_LIFT).round()))
             .child(emoji_presentation(label))
             .into_any_element();
+        // Teams draws reactions with its own emoji pictures.
+        return StillEmoticon::new(label, size, font).into_any_element();
     };
     match directory.image(&image.url) {
         Some(entry) => img(bounded(entry.path.clone()))
