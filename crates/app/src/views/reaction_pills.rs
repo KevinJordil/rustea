@@ -13,28 +13,25 @@ use super::reaction_picker::PickHandler;
 use crate::data::Directory;
 use crate::emoticons::emoji_presentation;
 use crate::reaction_model::{
-    ReactionEntry, ReactionTab, Reactor, chip_tooltip, reaction_entries, reaction_tabs,
-    reaction_time_label, shows_faces,
+    ReactionEntry, ReactionTab, chip_tooltip, reaction_entries, reaction_tabs, reaction_time_label,
 };
 use crate::rows::{ReactionChip, custom_emoji_image};
 use crate::theme::{self, ElevatedSurface as _};
 
-pub const PILL_HEIGHT: f32 = 24.;
-const PILL_EMOJI_SIZE: f32 = 14.;
+/// Teams draws a reaction as an outlined pill under the bubble: the emoji, and a count from two.
+pub const PILL_HEIGHT: f32 = 26.;
+const PILL_EMOJI_SIZE: f32 = 16.;
+const PILL_PADDING_X: f32 = 6.;
 const TAB_EMOJI_SIZE: f32 = 12.5;
 const ENTRY_EMOJI_SIZE: f32 = 17.;
 const PILL_TEXT_SIZE: f32 = 12.;
 const PILL_GAP: f32 = 3.;
-const MINE_TINT: f32 = 0.35;
-const MINE_RING: f32 = 1.5;
-const MINE_RING_ALPHA: f32 = 0.7;
+const MINE_TINT: f32 = 0.18;
+const PILL_BORDER: f32 = 1.;
 // Emoji fonts draw their glyphs below the centre of the line box: measured 0.5-1 px (Noto Color
 // Emoji) and 1-2 px (Segoe UI Emoji) at 14 px. A line box shorter by twice the lift raises the
 // baseline by the lift.
 const EMOJI_LIFT: f32 = 0.07;
-const FACE_SIZE: f32 = 18.;
-const FACE_RING: f32 = 1.;
-const FACE_OVERLAP: f32 = 6.;
 const POPOVER_WIDTH: f32 = 290.;
 const POPOVER_MAX_HEIGHT: f32 = 320.;
 const POPOVER_GAP: f32 = 4.;
@@ -57,29 +54,6 @@ pub struct ReactionControls {
     pub select_tab: SelectTab,
     pub close: Rc<dyn Fn(&mut App)>,
     pub popover: Option<ReactionPopover>,
-}
-
-fn face(position: usize, reactor: &Reactor, ring: Hsla, directory: &Directory) -> Div {
-    let step = FACE_SIZE + 2. * FACE_RING - FACE_OVERLAP;
-    div()
-        .absolute()
-        .top_0()
-        .left(px(position as f32 * step))
-        .size(px(FACE_SIZE + 2. * FACE_RING))
-        .p(px(FACE_RING))
-        .rounded_full()
-        .bg(ring)
-        .child(person_avatar(
-            directory,
-            reactor.user_id.as_deref(),
-            &reactor.display_name(),
-            FACE_SIZE,
-        ))
-}
-
-fn faces_width(count: usize) -> f32 {
-    let diameter = FACE_SIZE + 2. * FACE_RING;
-    diameter + count.saturating_sub(1) as f32 * (diameter - FACE_OVERLAP)
 }
 
 fn reaction_emoji(glyph: &str, label: &str, size: f32, directory: &Directory) -> AnyElement {
@@ -106,57 +80,38 @@ fn reaction_emoji(glyph: &str, label: &str, size: f32, directory: &Directory) ->
     }
 }
 
-fn pill_content(chip: &ReactionChip, background: Hsla, directory: &Directory) -> Div {
-    let content = h_flex().items_center().child(reaction_emoji(
-        &chip.glyph(),
-        &chip.label,
-        PILL_EMOJI_SIZE,
-        directory,
-    ));
-    if shows_faces(chip.reactors.len()) {
-        content.child(
-            div()
-                .relative()
-                .flex_none()
-                .ml(px(PILL_GAP - FACE_RING))
-                .w(px(faces_width(chip.reactors.len())))
-                .h(px(FACE_SIZE + 2. * FACE_RING))
-                .children(
-                    chip.reactors
-                        .iter()
-                        .enumerate()
-                        .map(|(position, reactor)| face(position, reactor, background, directory)),
-                ),
-        )
-    } else {
-        content.gap(px(PILL_GAP)).child(chip.count.to_string())
-    }
+fn pill_content(chip: &ReactionChip, directory: &Directory) -> Div {
+    h_flex()
+        .items_center()
+        .gap(px(PILL_GAP))
+        .child(reaction_emoji(
+            &chip.glyph(),
+            &chip.label,
+            PILL_EMOJI_SIZE,
+            directory,
+        ))
+        .when(chip.count > 1, |content| {
+            content.child(chip.count.to_string())
+        })
 }
 
 fn pill(
     chip: &ReactionChip,
     index: usize,
-    own: bool,
+    _own: bool,
     directory: &Directory,
     react: Option<PickHandler>,
     controls: Option<&ReactionControls>,
 ) -> Stateful<Div> {
-    let (background, foreground) = if chip.mine {
-        let surface = if own {
-            theme::bubble_own()
-        } else {
-            theme::bubble_other()
-        };
+    let (background, border, foreground) = if chip.mine {
         (
-            surface.blend(theme::accent().opacity(MINE_TINT)),
+            theme::surface().blend(theme::accent().opacity(MINE_TINT)),
+            theme::accent(),
             theme::text(),
         )
-    } else if own {
-        (theme::reaction_on_own(), theme::text_soft())
     } else {
-        (theme::border_strong(), theme::text_soft())
+        (theme::surface(), theme::border_strong(), theme::text_soft())
     };
-    let ring = if chip.mine { MINE_RING } else { 0. };
     let glyph = chip.click_glyph.clone();
     let tooltip_text = chip_tooltip(chip);
     let toggle = controls.map(|controls| {
@@ -177,23 +132,16 @@ fn pill(
         ))
         .h(px(PILL_HEIGHT))
         .flex_none()
-        .pl(px(5. - ring))
-        .pr(px(if shows_faces(chip.reactors.len()) {
-            2. - ring
-        } else {
-            8. - ring
-        }))
+        .px(px(PILL_PADDING_X - PILL_BORDER))
         .items_center()
         .rounded(px(PILL_HEIGHT / 2.))
         .bg(background)
-        .when(chip.mine, |pill| {
-            pill.border(px(MINE_RING))
-                .border_color(theme::accent().opacity(MINE_RING_ALPHA))
-        })
+        .border(px(PILL_BORDER))
+        .border_color(border)
         .text_size(px(PILL_TEXT_SIZE))
-        .line_height(px(PILL_HEIGHT))
+        .line_height(px(PILL_HEIGHT - 2. * PILL_BORDER))
         .text_color(foreground)
-        .child(pill_content(chip, background, directory))
+        .child(pill_content(chip, directory))
         .tooltip(move |window, cx| Tooltip::new(tooltip_text.clone()).build(window, cx))
         .when_some(toggle, |pill, (open, close, glyph, is_open)| {
             pill.on_mouse_down(MouseButton::Right, move |_, _, cx| {

@@ -23,6 +23,14 @@ pub fn icon(name: IconName, size: f32, color: Hsla) -> Icon {
     Icon::new(name).size(px(size)).text_color(color)
 }
 
+/// A Fluent UI System Icon bundled under `fluent/`, by its file stem.
+pub fn fluent_icon(stem: &str, size: f32, color: Hsla) -> Icon {
+    Icon::empty()
+        .path(format!("{}{stem}.svg", app_base::assets::FLUENT_PREFIX))
+        .size(px(size))
+        .text_color(color)
+}
+
 pub fn filled_icon(name: IconName, size: f32, color: Hsla) -> Icon {
     let path = name
         .path()
@@ -206,7 +214,7 @@ pub fn page_header(title: &str) -> Div {
         .child(
             div()
                 .flex_1()
-                .text_size(px(20.))
+                .text_size(px(18.))
                 .font_weight(FontWeight::BOLD)
                 .child(title.to_owned()),
         )

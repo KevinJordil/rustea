@@ -7,8 +7,8 @@ const COLOR_SCHEME_KEY: &str = "color_scheme";
 const APP_ICON_KEY: &str = "app_icon";
 const THEME_KEY: &str = "theme";
 const ZOOM_KEY: &str = "zoom";
-pub const ZOOM_STEPS: [f32; 14] = [
-    0.5, 0.67, 0.75, 0.8, 0.9, 1., 1.1, 1.25, 1.5, 1.75, 2., 2.5, 3., 4.,
+pub const ZOOM_STEPS: [f32; 15] = [
+    0.5, 0.67, 0.75, 0.8, 0.9, 1., 1.05, 1.1, 1.25, 1.5, 1.75, 2., 2.5, 3., 4.,
 ];
 pub const DEFAULT_ZOOM: f32 = 1.;
 const RUSTY_TEAMS_ICON_PNG: &[u8] = include_bytes!("../../app/assets/icon/teams-fast-256.png");
@@ -311,13 +311,15 @@ mod tests {
 
     #[test]
     fn zoom_walks_the_steps_and_stops_at_both_ends() {
-        assert_eq!(zoom_in(1.), 1.1);
+        assert_eq!(zoom_in(1.), 1.05);
+        assert_eq!(zoom_in(1.05), 1.1);
         assert_eq!(zoom_out(1.), 0.9);
         assert_eq!(zoom_in(4.), 4.);
         assert_eq!(zoom_out(0.5), 0.5);
         assert_eq!(zoom_out(zoom_in(1.25)), 1.25);
         assert_eq!(zoom_percent(0.67), 67);
         assert_eq!(zoom_percent(1.1), 110);
+        assert_eq!(zoom_percent(1.05), 105);
         assert_eq!(zoom_percent(1.), 100);
     }
 

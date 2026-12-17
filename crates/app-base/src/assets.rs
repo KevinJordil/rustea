@@ -8,6 +8,88 @@ macro_rules! symbols {
     };
 }
 
+macro_rules! fluent {
+    ($($name:literal),* $(,)?) => {
+        [$(($name, include_bytes!(concat!("../../app/assets/fluent/", $name, ".svg")) as &[u8])),*]
+    };
+}
+
+/// Microsoft's Fluent UI System Icons (MIT), the set Teams draws its chrome with.
+const FLUENT_FILES: [(&str, &[u8]); 36] = fluent![
+    "add",
+    "alert",
+    "alert_filled",
+    "attach",
+    "bookmark",
+    "bot",
+    "bot_filled",
+    "calendar_ltr",
+    "calendar_ltr_filled",
+    "call",
+    "call_filled",
+    "chat",
+    "chat_filled",
+    "checkmark_circle",
+    "chevron_down",
+    "chevron_left",
+    "chevron_right",
+    "chevron_up",
+    "circle",
+    "dismiss",
+    "drafts",
+    "edit",
+    "emoji",
+    "emoji_add",
+    "eye_filled",
+    "filter",
+    "mention",
+    "more_horizontal",
+    "panel_right",
+    "people_team",
+    "people_team_filled",
+    "search",
+    "send",
+    "sparkle",
+    "text_edit_style",
+    "video",
+];
+
+/// Requested icon paths drawn with a Fluent icon instead, as in Teams.
+/// `filled/<lucide name>` picks `<fluent>_filled` when it exists.
+const FLUENT_AS: [(&str, &str); 31] = [
+    ("icons/bell.svg", "alert"),
+    ("icons/message-square.svg", "chat"),
+    ("icons/users.svg", "people_team"),
+    ("icons/calendar.svg", "calendar_ltr"),
+    ("icons/phone.svg", "call"),
+    ("icons/bot.svg", "bot"),
+    ("icons/search.svg", "search"),
+    ("icons/ellipsis.svg", "more_horizontal"),
+    ("icons/pencil.svg", "edit"),
+    ("icons/chevron-down.svg", "chevron_down"),
+    ("icons/chevron-right.svg", "chevron_right"),
+    ("icons/chevron-left.svg", "chevron_left"),
+    ("icons/chevron-up.svg", "chevron_up"),
+    ("icons/funnel.svg", "filter"),
+    ("icons/panel-right.svg", "panel_right"),
+    ("icons/video.svg", "video"),
+    ("icons/x.svg", "dismiss"),
+    ("icons/plus.svg", "add"),
+    ("icons/send.svg", "send"),
+    ("symbols/send.svg", "send"),
+    ("symbols/mood.svg", "emoji"),
+    ("symbols/add.svg", "add"),
+    ("symbols/attach_file.svg", "attach"),
+    ("symbols/alternate_email.svg", "mention"),
+    ("symbols/edit_note.svg", "drafts"),
+    ("symbols/bookmark.svg", "bookmark"),
+    ("symbols/auto_fix_high.svg", "sparkle"),
+    ("symbols/text_format.svg", "text_edit_style"),
+    ("symbols/close.svg", "dismiss"),
+    ("symbols/keyboard_arrow_down.svg", "chevron_down"),
+    ("symbols/search.svg", "search"),
+];
+
 const SYMBOLS: [(&str, &[u8]); 209] = symbols![
     "account_circle",
     "add",
@@ -434,10 +516,40 @@ fn at_lucide_size(svg: &[u8]) -> Vec<u8> {
 
 pub const FILLED_PREFIX: &str = "filled/";
 
+fn fluent_bytes(stem: &str) -> Option<&'static [u8]> {
+    FLUENT_FILES
+        .iter()
+        .find(|(name, _)| *name == stem)
+        .map(|(_, bytes)| *bytes)
+}
+
+pub const FLUENT_PREFIX: &str = "fluent/";
+
+fn fluent_icon(path: &str) -> Option<&'static [u8]> {
+    if let Some(stem) = path
+        .strip_prefix(FLUENT_PREFIX)
+        .and_then(|name| name.strip_suffix(".svg"))
+    {
+        return fluent_bytes(stem);
+    }
+    let (lookup, filled) = match path.strip_prefix(FILLED_PREFIX) {
+        Some(stem) => (format!("icons/{stem}"), true),
+        None => (path.to_owned(), false),
+    };
+    let (_, stem) = FLUENT_AS.iter().find(|(name, _)| *name == lookup)?;
+    filled
+        .then(|| fluent_bytes(&format!("{stem}_filled")))
+        .flatten()
+        .or_else(|| fluent_bytes(stem))
+}
+
 pub struct AppAssets;
 
 impl AssetSource for AppAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
+        if let Some(bytes) = fluent_icon(path) {
+            return Ok(Some(Cow::Borrowed(bytes)));
+        }
         if let Some(stem) = path.strip_prefix(FILLED_PREFIX)
             && let Some((_, material)) = LUCIDE_AS_MATERIAL
                 .iter()
@@ -498,8 +610,30 @@ mod tests {
     }
 
     #[test]
+    fn teams_chrome_icons_are_fluent_with_their_filled_style() {
+        for (path, stem) in FLUENT_AS {
+            assert_eq!(fluent_icon(path), fluent_bytes(stem), "{path}");
+        }
+        assert_eq!(
+            AppAssets.load("filled/bell.svg").unwrap().unwrap(),
+            fluent_bytes("alert_filled").unwrap()
+        );
+        assert_eq!(
+            AppAssets.load("filled/search.svg").unwrap().unwrap(),
+            fluent_bytes("search").unwrap()
+        );
+        assert_eq!(
+            AppAssets.load("fluent/eye_filled.svg").unwrap().unwrap(),
+            fluent_bytes("eye_filled").unwrap()
+        );
+    }
+
+    #[test]
     fn every_lucide_icon_we_replace_loads_a_bundled_material_symbol() {
         for (lucide, material) in LUCIDE_AS_MATERIAL {
+            if FLUENT_AS.iter().any(|(name, _)| *name == lucide) {
+                continue;
+            }
             assert!(
                 SYMBOLS.iter().any(|(name, _)| *name == material),
                 "{lucide} -> {material}"

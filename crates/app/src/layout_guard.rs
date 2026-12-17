@@ -3039,9 +3039,7 @@ mod frames {
     }
 
     #[gpui_kit::test]
-    fn the_time_of_a_short_own_message_with_a_reaction_stays_in_its_bubble(
-        cx: &mut TestAppContext,
-    ) {
+    fn a_short_own_message_keeps_its_reaction_under_the_bubble(cx: &mut TestAppContext) {
         const SHORT_CHAT: &str = "demo-chat-priya";
         let (handle, app) = mount(cx);
         let mut visual = VisualTestContext::from_window(handle, cx);
@@ -3076,21 +3074,16 @@ mod frames {
         });
         collect(&mut visual, Some(TIMELINE_TAG));
         collect(&mut visual, None);
-        let pairs: Vec<(Bounds<Pixels>, Bounds<Pixels>)> = BUBBLE_TAGS
+        // Teams draws reactions under the bubble, so the bubble keeps its one-line height.
+        let bubble = BUBBLE_TAGS
             .iter()
-            .zip(BUBBLE_META_TAGS)
-            .filter_map(|(bubble, meta)| {
-                Some((visual.debug_bounds(bubble)?, visual.debug_bounds(meta)?))
-            })
-            .collect();
-        let (bubble, meta) = pairs
-            .iter()
-            .max_by(|left, right| f32::from(left.0.top()).total_cmp(&f32::from(right.0.top())))
-            .expect("the newest bubble and its time");
-        assert_eq!(
-            f32::from(bubble.right() - meta.right()),
-            8.,
-            "time {meta:?} is not 8 px inside its bubble {bubble:?}"
+            .filter_map(|bubble| visual.debug_bounds(bubble))
+            .max_by(|left, right| f32::from(left.top()).total_cmp(&f32::from(right.top())))
+            .expect("the newest bubble");
+        let one_line = 2. * 8.5 + 20.;
+        assert!(
+            (f32::from(bubble.size.height) - one_line).abs() <= TOLERANCE,
+            "bubble {bubble:?} is taller than one line ({one_line} px): the reaction went inside"
         );
     }
 
@@ -4267,7 +4260,7 @@ mod frames {
             Box::leak(channel_row_selector("demo-channel-1-2").into_boxed_str());
         let below: &'static str =
             Box::leak(chat_row_selector("demo-chat-release").into_boxed_str());
-        for (previews, height) in [(true, 54.), (false, 33.5)] {
+        for (previews, height) in [(true, 54.), (false, 32.)] {
             visual.update(|_, cx| {
                 app.update(cx, |state, cx| {
                     state.set_chat_section(ChatSection::MessagePreviews, previews, cx)
@@ -6143,8 +6136,13 @@ const STATE_RING_COLORS: &[&str] = &[
 const OUTLINE_ALLOWLIST: &[(&str, &str, &str)] = &[
     (
         "views/reaction_pills.rs",
-        "theme::accent().opacity(MINE_RING_ALPHA)",
-        "state signal (own reaction), a tinted ring that keeps the emoji readable on the pill",
+        "border",
+        "Teams outlines every reaction pill under the bubble, and the own one in the accent",
+    ),
+    (
+        "views/message_actions.rs",
+        "theme::border_strong()",
+        "the add-reaction pill is outlined like the reaction pills beside it, as in Teams",
     ),
     (
         "notify/ring_view.rs",

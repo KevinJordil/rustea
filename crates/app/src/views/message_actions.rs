@@ -14,7 +14,7 @@ use gpui_kit::*;
 
 use super::reaction_picker::{DoneHandler, PickHandler, ReactionPicker};
 use super::toolbar_placement::{HoverChange, TOOLBAR_HEIGHT, toolbar_slot};
-use super::widgets::{icon, symbol};
+use super::widgets::{fluent_icon, icon};
 use crate::emoticons::emoji_presentation;
 use crate::forward_selection::{forward_label, multiple_messages_label, this_message_label};
 use crate::i18n::tr;
@@ -28,7 +28,7 @@ const BAR_PADDING: f32 = 3.;
 const BAR_ICON: f32 = 16.;
 const DELEGATE_ITEM_WIDTH: f32 = 188.;
 const DELEGATE_AGENT_SIZE: f32 = 11.;
-const ADD_REACTION_ICON: f32 = 15.;
+const ADD_REACTION_ICON: f32 = 16.;
 const ADD_REACTION_EXTRA_WIDTH: f32 = 8.;
 
 pub type Action = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -184,10 +184,16 @@ pub(super) fn picker_button(menu: &MessageMenu, cx: &App) -> AnyElement {
 
 pub fn add_reaction_pill(adder: ReactionAdder, height: f32, cx: &App) -> AnyElement {
     let trigger = Button::new(element_id("pill-add-reaction", &adder.key))
-        .child(symbol("mood", ADD_REACTION_ICON, theme::text_muted()))
+        .child(fluent_icon(
+            "emoji_add",
+            ADD_REACTION_ICON,
+            theme::text_muted(),
+        ))
+        .border_1()
+        .border_color(theme::border_strong())
         .custom(
             ButtonCustomVariant::new(cx)
-                .color(theme::border_strong())
+                .color(theme::surface())
                 .foreground(theme::text_muted())
                 .hover(theme::popup_hover())
                 .active(theme::popup_hover()),

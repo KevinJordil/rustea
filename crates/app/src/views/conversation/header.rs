@@ -360,9 +360,8 @@ impl ConversationView {
             .children(stack)
             .when(divided, |header| header.child(header_divider()))
             .when(!overflow, |header| {
-                header
-                    .children(self.copilot_button(cx))
-                    .children(self.chat_find_button(cx))
+                // Teams has no agents button here; the agents stay in the rail.
+                header.children(self.chat_find_button(cx))
             })
             .children(self.channel_find_button(cx))
             .when(!overflow, |header| {

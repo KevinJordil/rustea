@@ -22,6 +22,7 @@ const COPILOT_NAME: &str = "Copilot";
 const GREETING: &str = "conversation.copilot.greeting";
 const LOGO_ASSET: &str = "symbols/copilot_color.svg";
 const LOCAL_ICON: &str = "smart_toy";
+#[allow(dead_code)]
 const LOGO_BUTTON: f32 = 18.;
 const LOGO_TITLE: f32 = 20.;
 const INPUT_MIN_HEIGHT: f32 = 72.;
@@ -78,6 +79,8 @@ impl ConversationView {
         }
     }
 
+    /// Not shown: the chat header follows Teams. Kept to ease upstream merges.
+    #[allow(dead_code)]
     pub(super) fn copilot_button(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         self.copilot_chat_id()?;
         let open = self.copilot.open;

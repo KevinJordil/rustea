@@ -58,12 +58,12 @@ const ROW_HEIGHT: f32 = 54.;
 /// Insets of the list rows, as in the Teams chat list.
 const ROW_MARGIN_X: f32 = 16.;
 const ROW_PADDING_X: f32 = 16.;
-const COMPACT_ROW_HEIGHT: f32 = 33.5;
+const COMPACT_ROW_HEIGHT: f32 = 32.;
 const ROW_MORE_TOP: f32 = 6.;
 const ROW_MORE_RIGHT: f32 = 6.;
 const PROPOSAL_DOT_SIZE: f32 = 8.;
 const PINNED_CHANNEL_HEIGHT: f32 = 48.;
-const SECTION_HEIGHT: f32 = 38.;
+const SECTION_HEIGHT: f32 = 36.;
 /// Section headers as in Teams: the chevron in the margin, the label in the avatar column.
 const SECTION_PADDING_X: f32 = 4.;
 const SECTION_CHEVRON_GAP: f32 = 2.;

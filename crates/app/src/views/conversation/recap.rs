@@ -441,11 +441,15 @@ impl ConversationView {
         .detach();
     }
 
+    /// Only a meeting chat with a recap shows tabs; other chats keep the title room.
     pub(super) fn render_chat_tab_bar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         if !self.in_chat() {
             return None;
         }
         let with_recap = !self.occurrences().is_empty() && self.is_meeting_chat(cx);
+        if !with_recap {
+            return None;
+        }
         let view = cx.weak_entity();
         let select = Rc::new(move |pane, cx: &mut App| {
             view.update(cx, |this, cx| this.select_pane(pane, cx)).ok();

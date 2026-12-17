@@ -14,16 +14,16 @@ use super::avatar::{bot_avatar, person_avatar, with_presence};
 use super::call_card::{CallActions, call_card_row};
 use super::jumbo_emoji::jumbo_row;
 use super::link_preview::{link_preview_card, meeting_join_chip};
-use super::message_actions::{MessageMenu, ReactionAdder, message_toolbar};
+use super::message_actions::{MessageMenu, ReactionAdder, add_reaction_pill, message_toolbar};
 use super::message_appear::{AppearKind, appear};
 use super::profile_card::opens_profile;
 use super::reaction_picker::PickHandler;
-use super::reaction_pills::{ReactionControls, reaction_pills};
+use super::reaction_pills::{PILL_HEIGHT, ReactionControls, reaction_pills};
 use super::reaction_proposal_pill::{ReactionPill, reaction_pill};
 use super::scheduled_toolbar::{ScheduledMenu, scheduled_toolbar};
 use super::toolbar_placement::{HoverChange, TimelineBounds, placed_toolbar};
 use super::translation_line::{TranslationActions, translation_line};
-use super::widgets::{icon, symbol};
+use super::widgets::{fluent_icon, icon, symbol};
 use crate::agents::{AgentRun, run_chip};
 use crate::card_state::BotIdentity;
 use crate::data::Directory;
@@ -71,22 +71,27 @@ pub const BUBBLE_TAGS: [&str; 12] = [
 pub const IMPORTANCE_LABEL_TAG: &str = "message-importance-label";
 pub(super) const AVATAR_SIZE: f32 = 32.;
 pub(super) const AVATAR_GAP: f32 = 10.;
-const SERIES_START_GAP: f32 = 14.;
+const SERIES_START_GAP: f32 = 13.;
 const SERIES_GAP: f32 = 2.;
 const COMPACT_SERIES_START_GAP: f32 = 4.;
 const COMPACT_SERIES_GAP: f32 = 1.;
 const COMPACT_BUBBLE_PADDING_Y: f32 = 4.;
 pub(super) const BODY_SIZE: f32 = 14.;
+/// Room right of own bubbles for the send state and read receipt, as in Teams.
+const RECEIPT_GUTTER: f32 = 22.;
+const RECEIPT_SIZE: f32 = 14.;
+const RECEIPT_BOTTOM: f32 = 2.;
 const BODY_LINE_HEIGHT: f32 = 20.;
 /// Name and time line above a series, as in Teams.
 const AUTHOR_SIZE: f32 = 12.;
 const AUTHOR_LINE_HEIGHT: f32 = 16.;
 const AUTHOR_GAP: f32 = 4.;
-const MAX_WIDTH_RATIO: f32 = 0.7;
+/// Teams lets a bubble take about 80% of the row.
+const MAX_WIDTH_RATIO: f32 = 0.8;
 /// A message with a table may take nearly the whole row before the table wraps, as in Teams.
 const TABLE_WIDTH_RATIO: f32 = 0.9;
 const NARROW_BUBBLE_WIDTH: f32 = 300.;
-const BUBBLE_PADDING_Y: f32 = 9.5;
+const BUBBLE_PADDING_Y: f32 = 8.5;
 const META_BOTTOM_INSET: f32 = 4.;
 const META_RIGHT_INSET: f32 = 8.;
 const META_SIZE: f32 = 11.;
@@ -447,7 +452,6 @@ fn bubble(
     element = element.when(extras.highlighted, |bubble| {
         bubble.child(jump_highlight(index, corners))
     });
-    let has_reactions = !row.reactions.is_empty();
     let saved = extras.saved;
     let mut content = v_flex().gap(px(6.));
     content = content.children(importance_header(row, extras.compact));
@@ -480,7 +484,7 @@ fn bubble(
         || row.link_preview.is_some()
         || !cards.is_empty();
     let meta_visible = bubble_meta_visible(row, own, saved);
-    let padded_blocks = if !meta_visible || has_reactions || trailing_content || jumbo.is_some() {
+    let padded_blocks = if !meta_visible || trailing_content || jumbo.is_some() {
         None
     } else {
         with_meta_room(&row.blocks, meta_room(row, own, saved))
@@ -522,36 +526,7 @@ fn bubble(
         )
     }));
     content = content.children(cards);
-    if has_reactions {
-        let pills = reaction_pills(
-            &row.reactions,
-            index,
-            own,
-            directory,
-            extras.react.clone(),
-            extras.controls.as_ref(),
-        );
-        content = content.child(
-            h_flex()
-                .gap(px(8.))
-                .items_end()
-                .when(jumbo.is_some() && own, |line| line.justify_end())
-                .child(if jumbo.is_some() {
-                    pills
-                } else {
-                    pills.flex_auto()
-                })
-                .when(meta_visible, |line| {
-                    line.child(shifted_right(
-                        h_flex()
-                            .flex_none()
-                            .mb(px(META_BOTTOM_INSET - bubble_padding_y(extras.compact)))
-                            .child(bubble_meta(row, index, own, saved)),
-                        jumbo.is_some(),
-                    ))
-                }),
-        );
-    } else if meta_visible && !meta_inline {
+    if meta_visible && !meta_inline {
         content = content.child(shifted_right(
             h_flex()
                 .justify_end()
@@ -600,6 +575,7 @@ struct BubbleExtras {
     timeline: TimelineBounds,
     agent_run: Option<AgentRun>,
     reaction_proposal: Option<ReactionPill>,
+    add_reaction: Option<ReactionAdder>,
     undo_delete: SharedRowAction,
     compact: bool,
     highlighted: bool,
@@ -683,34 +659,8 @@ fn bubble_meta(row: &MessageRow, index: usize, own: bool, saved: bool) -> Div {
                 theme::accent_text(),
             ))
         })
-        .when(own && row.delivery == Delivery::Sending, |meta| {
-            meta.child(symbol("schedule", META_CHECK_SIZE, tint))
-        })
         .when(matches!(row.delivery, Delivery::Scheduled(_)), |meta| {
             meta.child(symbol("schedule", META_SIZE + 3., tint))
-        })
-        .when(own && row.delivery == Delivery::Delivered, |meta| {
-            let check = match row.receipt {
-                Receipt::Hidden => return meta,
-                Receipt::Sent => symbol("done", META_CHECK_SIZE, tint).into_any_element(),
-                Receipt::Read => {
-                    symbol("done_all", META_CHECK_SIZE, theme::own_read()).into_any_element()
-                }
-                Receipt::ReadLive => receipt_fade_in(
-                    &row.key,
-                    div().child(symbol("done_all", META_CHECK_SIZE, theme::own_read())),
-                )
-                .into_any_element(),
-            };
-            let holder = div()
-                .id(ElementId::Name(format!("{}-receipt", row.key).into()))
-                .child(check);
-            meta.child(match row.receipt_label.clone() {
-                Some(label) => holder.tooltip(move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(label.clone()).build(window, cx)
-                }),
-                None => holder,
-            })
         })
 }
 
@@ -806,12 +756,71 @@ fn meta_room(row: &MessageRow, own: bool, saved: bool) -> usize {
 }
 
 /// Teams shows the time and "Edited" above a series, so the bubble keeps only marks and receipts.
-fn bubble_meta_visible(row: &MessageRow, own: bool, saved: bool) -> bool {
-    saved
-        || (row.edited && row.series.has_prev)
-        || matches!(row.delivery, Delivery::Scheduled(_))
-        || (own && row.delivery == Delivery::Sending)
-        || (own && row.delivery == Delivery::Delivered && row.receipt != Receipt::Hidden)
+/// The send state and read receipts sit beside the bubble, as in Teams (`receipt_mark`).
+fn bubble_meta_visible(row: &MessageRow, _own: bool, saved: bool) -> bool {
+    saved || (row.edited && row.series.has_prev) || matches!(row.delivery, Delivery::Scheduled(_))
+}
+
+/// Teams marks the latest own message beside its bubble: a circle while sending, a check
+/// in a circle once sent, an eye once seen. `open.rs` keeps the receipt on that message only.
+fn receipt_mark(row: &MessageRow) -> Option<AnyElement> {
+    let seen = || fluent_icon("eye_filled", RECEIPT_SIZE, theme::own_read());
+    let mark = match (&row.delivery, row.receipt) {
+        (Delivery::Sending, _) => {
+            fluent_icon("circle", RECEIPT_SIZE, theme::text_muted()).into_any_element()
+        }
+        (Delivery::Delivered, Receipt::Sent) => {
+            fluent_icon("checkmark_circle", RECEIPT_SIZE, theme::text_muted()).into_any_element()
+        }
+        (Delivery::Delivered, Receipt::Read) => seen().into_any_element(),
+        (Delivery::Delivered, Receipt::ReadLive) => {
+            receipt_fade_in(&row.key, div().child(seen())).into_any_element()
+        }
+        _ => return None,
+    };
+    let holder = div()
+        .id(ElementId::Name(format!("{}-receipt", row.key).into()))
+        .child(mark);
+    Some(match row.receipt_label.clone() {
+        Some(label) => holder
+            .tooltip(move |window, cx| {
+                gpui_kit::component::tooltip::Tooltip::new(label.clone()).build(window, cx)
+            })
+            .into_any_element(),
+        None => holder.into_any_element(),
+    })
+}
+
+/// Reactions sit under the bubble as in Teams, followed by the add-reaction pill.
+fn reactions_line(
+    row: &MessageRow,
+    index: usize,
+    own: bool,
+    directory: &Directory,
+    react: Option<PickHandler>,
+    controls: Option<&ReactionControls>,
+    adder: Option<ReactionAdder>,
+    cx: &App,
+) -> Option<Div> {
+    if row.reactions.is_empty() {
+        return None;
+    }
+    Some(
+        h_flex()
+            .gap(px(4.))
+            .flex_wrap()
+            .items_center()
+            .when(own, |line| line.justify_end())
+            .child(reaction_pills(
+                &row.reactions,
+                index,
+                own,
+                directory,
+                react,
+                controls,
+            ))
+            .children(adder.map(|adder| add_reaction_pill(adder, PILL_HEIGHT, cx))),
+    )
 }
 
 /// Time line above the first bubble of a series: author (others only), time and "Edited".
@@ -915,6 +924,11 @@ fn others_row(
     let translation = extras.translation.take();
     let agent_run = extras.agent_run.take();
     let reaction_proposal = extras.reaction_proposal.take();
+    let (react, controls, adder) = (
+        extras.react.clone(),
+        extras.controls.clone(),
+        extras.add_reaction.take(),
+    );
     let first = !row.series.has_prev;
     let author = bot.map_or_else(|| row.author.clone(), |bot| bot.name.clone());
     let profile_user = row.sender_id.as_deref().filter(|_| bot.is_none());
@@ -946,6 +960,16 @@ fn others_row(
         ));
     }
     column = column.child(bubble(row, index, false, directory, extras, cx));
+    column = column.children(reactions_line(
+        row,
+        index,
+        false,
+        directory,
+        react,
+        controls.as_ref(),
+        adder,
+        cx,
+    ));
     column = column.children(agent_chip(agent_run));
     column = column.children(reaction_proposal.map(|pill| reaction_pill(pill, &row.key)));
     column = column.children(translation_line(row, index, translation.as_ref()));
@@ -997,30 +1021,68 @@ fn own_row(
     let translation = extras.translation.take();
     let agent_run = extras.agent_run.take();
     let reaction_proposal = extras.reaction_proposal.take();
+    let (react, controls, adder) = (
+        extras.react.clone(),
+        extras.controls.clone(),
+        extras.add_reaction.take(),
+    );
+    let mark = receipt_mark(row);
+    // Everything but the receipt column keeps clear of the gutter on the right.
+    let clear = |element: AnyElement| div().mr(px(RECEIPT_GUTTER)).child(element);
     let mut column = v_flex().w_full().items_end().gap(px(2.));
     if !row.series.has_prev {
-        column = column.child(series_header(row, None, true));
+        column = column.child(series_header(row, None, true).mr(px(RECEIPT_GUTTER)));
     }
     column = column.child(
-        h_flex().w_full().justify_end().child(
-            div()
-                .min_w_0()
-                .max_w(bubble_max_width(
-                    row,
-                    &extras.timeline,
-                    0.,
-                    extras.compact,
-                    directory,
-                    cx,
-                ))
-                .child(bubble(row, index, true, directory, extras, cx)),
-        ),
+        h_flex()
+            .w_full()
+            .justify_end()
+            .items_end()
+            .child(
+                div()
+                    .min_w_0()
+                    .max_w(bubble_max_width(
+                        row,
+                        &extras.timeline,
+                        RECEIPT_GUTTER,
+                        extras.compact,
+                        directory,
+                        cx,
+                    ))
+                    .child(bubble(row, index, true, directory, extras, cx)),
+            )
+            .child(
+                h_flex()
+                    .flex_none()
+                    .w(px(RECEIPT_GUTTER))
+                    .mb(px(RECEIPT_BOTTOM))
+                    .justify_center()
+                    .children(mark),
+            ),
     );
-    column = column.children(agent_chip(agent_run));
-    column = column.children(reaction_proposal.map(|pill| reaction_pill(pill, &row.key)));
-    column = column.children(translation_line(row, index, translation.as_ref()));
+    column = column.children(
+        reactions_line(
+            row,
+            index,
+            true,
+            directory,
+            react,
+            controls.as_ref(),
+            adder,
+            cx,
+        )
+        .map(|line| clear(line.into_any_element())),
+    );
+    column = column.children(agent_chip(agent_run).map(|chip| clear(chip.into_any_element())));
+    column = column.children(
+        reaction_proposal.map(|pill| clear(reaction_pill(pill, &row.key).into_any_element())),
+    );
+    column = column.children(
+        translation_line(row, index, translation.as_ref())
+            .map(|line| clear(line.into_any_element())),
+    );
     if let Some(note) = delivery_note(row, delivery, index) {
-        column = column.child(note);
+        column = column.child(clear(note));
     }
     column
 }
@@ -1058,7 +1120,7 @@ pub fn render_message_row(
         scheduled_menu,
         react,
         reaction_controls,
-        add_reaction: _,
+        add_reaction,
         files,
         open_image,
         highlighted,
@@ -1086,6 +1148,7 @@ pub fn render_message_row(
         timeline,
         agent_run,
         reaction_proposal,
+        add_reaction,
         undo_delete,
         compact,
         highlighted,

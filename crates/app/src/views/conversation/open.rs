@@ -867,12 +867,27 @@ impl ConversationView {
         if self.track_receipt_fades(&mut receipts) {
             self.schedule_fade_end(cx);
         }
+        // Teams shows the read state on the latest own message only.
+        let latest_own = rows.iter().rev().find_map(|row| match row {
+            Row::Message(message)
+                if message.own && message.delivery == crate::rows::Delivery::Delivered =>
+            {
+                Some(message.key.clone())
+            }
+            _ => None,
+        });
         for row in rows.iter_mut() {
             if let Row::Message(message) = row
                 && message.own
             {
-                message.receipt = receipts.get(&message.key).copied().unwrap_or_default();
-                message.receipt_label = receipt_labels.get(&message.key).cloned();
+                let latest = latest_own.as_deref() == Some(message.key.as_str());
+                message.receipt = receipts
+                    .get(&message.key)
+                    .copied()
+                    .filter(|_| latest)
+                    .unwrap_or_default();
+                message.receipt_label =
+                    receipt_labels.get(&message.key).cloned().filter(|_| latest);
                 if let Some((_, previews)) = self
                     .sent_previews
                     .iter()

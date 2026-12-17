@@ -97,13 +97,14 @@ fn call_split_button(
     app: &Entity<AppState>,
     chat_id: &str,
     meet_now: bool,
-    compact: bool,
+    _compact: bool,
 ) -> AnyElement {
     let primary_app = app.clone();
     let menu_app = app.clone();
     let primary_chat = chat_id.to_owned();
     let menu_chat = chat_id.to_owned();
-    let labelled = meet_now && !compact;
+    // Teams shows the camera or phone glyph alone, never a "Meet now" label.
+    let labelled = false;
     let (icon_name, tooltip_key) = match meet_now {
         true => (IconName::Video, "calls.chrome.meet_now"),
         false => (IconName::Phone, "calls.chrome.audio_call"),
