@@ -10,7 +10,6 @@ use super::hooks::jump_to_quoted;
 use super::selectable::{Pill, SelectableRichText};
 use super::syntax::{self, Token};
 use crate::widgets::symbol;
-use app_base::emoji::fluent;
 use app_base::theme;
 use app_base::ui_locale::tr;
 use teams_core::Align;
@@ -1151,18 +1150,18 @@ fn render_inline(inline: &Inline, id: String, own: bool, cx: &App) -> AnyElement
     let mono = code_font(cx);
     let emoji_family = SharedString::from(theme::EMOJI_FONT_FAMILY);
     let keycaps = keycap_ranges(&inline.text);
-    // Emoji drawn as glyphs: not under a Teams picture, and not in inline code, which keeps its
-    // monospace font (keycaps there as before).
+    // Emoji drawn as glyphs of the color emoji font, as the Teams client on Linux draws them,
+    // even under a Teams picture; not in inline code, which keeps its monospace font (keycaps
+    // there as before). Only custom emoji, which are no Unicode emoji, keep their picture.
     let glyphs: Vec<_> = emoji_glyph_ranges(&inline.text)
         .into_iter()
         .filter(|range| {
             inline.segments.iter().all(|segment| {
-                let pictured = segment.emoji.is_some() && segment.range == *range;
                 let in_code = segment.style.code
                     && segment.range.start <= range.start
                     && range.end <= segment.range.end
                     && !keycaps.contains(range);
-                !pictured && !in_code
+                !in_code
             })
         })
         .collect();
@@ -1185,20 +1184,17 @@ fn render_inline(inline: &Inline, id: String, own: bool, cx: &App) -> AnyElement
         )
         .collect();
     font_overrides.sort_by_key(|(range, _)| range.start);
-    // Teams' own pictures, then Fluent Emoji 3D for the emoji drawn as glyphs that have one.
+    // Teams' own pictures, for the custom emoji only.
     let inline_images: Vec<_> = inline
         .emoji()
         .into_iter()
+        .filter(|(range, _)| !glyphs.contains(range))
         .filter_map(|(range, url)| {
             Some((
                 range,
                 Resource::Path(super::hooks::inline_image(&url, cx)?.into()),
             ))
         })
-        .chain(glyphs.iter().filter_map(|range| {
-            let path = fluent::picture_path(&inline.text[range.clone()])?;
-            Some((range.clone(), Resource::Embedded(path.into())))
-        }))
         .collect();
     // A placeholder is hidden under its image; an emoji glyph only once its image is there to
     // cover it, so it still shows while the image loads or when it cannot. One highlight per

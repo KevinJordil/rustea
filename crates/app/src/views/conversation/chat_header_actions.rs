@@ -18,7 +18,7 @@ use crate::views::chat_menu::{ChatMenuTarget, MenuContext, chat_menu};
 use crate::views::composer::plus_menu::chat_invitees;
 use crate::views::new_meeting_dialog::open_new_meeting_with;
 use crate::views::sidebar::channel_menu;
-use crate::views::widgets::{icon, menu_icon, symbol};
+use crate::views::widgets::{fluent_icon, menu_icon, symbol};
 
 pub const CHAT_HEADER_MORE_TAG: &str = "chat-header-more";
 pub const CHANNEL_HEADER_MORE_TAG: &str = "channel-header-more";
@@ -200,7 +200,7 @@ pub fn member_count(count: usize) -> Div {
         .items_center()
         .text_size(px(13.))
         .text_color(theme::text_soft())
-        .child(icon(IconName::Users, COUNT_GLYPH, theme::text_soft()))
+        .child(fluent_icon("people", COUNT_GLYPH, theme::text_soft()))
         .child(count.to_string())
 }
 

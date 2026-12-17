@@ -342,6 +342,9 @@ fn main() {
         .with_assets(app_base::assets::AppAssets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            // Teams (Chromium) draws text with grayscale antialiasing; subpixel colour fringes
+            // look blurry next to it, so the app does the same everywhere.
+            cx.set_text_rendering_mode(TextRenderingMode::Grayscale);
             #[cfg(target_os = "macos")]
             let browser_on_quit = browser.clone();
             cx.on_app_quit(move |cx| {

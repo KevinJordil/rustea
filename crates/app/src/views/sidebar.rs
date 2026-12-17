@@ -24,7 +24,9 @@ use super::create_channel_dialog::open_create_channel_dialog;
 use super::last_views::LastViews;
 use super::scroll_edge::{scroll_offset, with_top_edge};
 use super::section_dialog::{SectionNameTarget, open_section_name_dialog};
-use super::widgets::{count_badge, icon, menu_icon, page_header, symbol, unread_marker};
+use super::widgets::{
+    count_badge, fluent_icon, icon, menu_icon, page_header, symbol, unread_marker,
+};
 use crate::agents::AgentsPanel;
 use crate::app_state::{AppEvent, AppState, QuickView, Selection};
 use crate::channel_menu::{
@@ -101,6 +103,8 @@ pub const SEE_ALL_CHANNELS_TAG: &str = "sidebar/see-all-channels";
 const PRIVATE_MEMBERSHIP: &str = "private";
 const REVEAL_ROW_HEIGHT: f32 = 32.;
 const NEW_CHAT_BUTTON_SIZE: f32 = 32.;
+/// Teams draws the chat list header icons at 20 px.
+pub(super) const HEADER_ICON_SIZE: f32 = 20.;
 const NOTIFICATION_ICON_SIZE: f32 = 13.;
 const MENTION_ICON_SIZE: f32 = 15.;
 const IMPORTANCE_MARKER_SIZE: f32 = 16.;
@@ -744,12 +748,11 @@ impl SidebarView {
             .items_center()
             .justify_center()
             .rounded(px(8.))
-            .bg(theme::surface_raised())
             .cursor_pointer()
             .when(active, |button| button.bg(theme::popup_hover()))
             .hover(|button| button.bg(theme::popup_hover()))
             .tooltip(|window, cx| Tooltip::new(tr("sidebar.new_chat_shortcut")).build(window, cx))
-            .child(icon(IconName::Pencil, 16., theme::text_soft()))
+            .child(fluent_icon("compose", HEADER_ICON_SIZE, theme::text_soft()))
             .on_click(cx.listener(|this, _, _, cx| {
                 this.state.update(cx, |state, cx| state.start_new_chat(cx));
             }))

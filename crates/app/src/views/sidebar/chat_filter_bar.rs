@@ -6,7 +6,7 @@ use gpui_kit::component::{h_flex, tooltip::Tooltip, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::{NEW_CHAT_BUTTON_SIZE, SidebarEvent, SidebarTab, SidebarView};
+use super::{HEADER_ICON_SIZE, NEW_CHAT_BUTTON_SIZE, SidebarEvent, SidebarTab, SidebarView};
 use crate::app_state::Selection;
 use crate::chat_filter::{
     ChatFilterPill, filter_clear_all, filter_clear_text, filter_close_box, filter_no_matches,
@@ -25,6 +25,8 @@ const PILL_HEIGHT: f32 = 24.;
 const SIDE_INSET: f32 = 16.;
 /// The pills line up with the chat avatars, as in Teams.
 const PILLS_INSET: f32 = 32.;
+const PILL_PADDING_X: f32 = 8.;
+const PILL_GAP: f32 = 4.;
 
 impl SidebarView {
     pub fn toggle_filter_box(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -122,9 +124,10 @@ impl SidebarView {
                 args.insert("label".to_owned(), label.clone());
                 Tooltip::new(tr_args("sidebar.filter.show_shortcut", &args)).build(window, cx)
             })
+            // Teams shows a magnifier for the name filter of the chat list.
             .child(icon(
-                IconName::Funnel,
-                16.,
+                IconName::Search,
+                HEADER_ICON_SIZE,
                 if active {
                     theme::accent_text()
                 } else {
@@ -216,7 +219,7 @@ impl SidebarView {
             .debug_selector(|| FILTER_PILLS_TAG.into())
             .px(px(PILLS_INSET))
             .flex_wrap()
-            .gap(px(6.))
+            .gap(px(PILL_GAP))
             .children(pills)
     }
 
@@ -228,22 +231,27 @@ impl SidebarView {
                 format!("chat-filter-{}", pill.label()).into(),
             ))
             .h(px(PILL_HEIGHT))
-            .px(px(12.))
+            .px(px(PILL_PADDING_X))
             .flex()
             .flex_none()
             .items_center()
             .rounded_full()
             .text_size(px(12.))
+            // Teams outlines the filter pills and fills only the selected one.
+            .border_1()
+            .border_color(if selected {
+                theme::accent()
+            } else {
+                theme::border_strong()
+            })
             .when(selected, |chip| {
                 chip.bg(theme::accent()).text_color(theme::on_accent())
             })
             .when(!selected && disabled, |chip| {
-                chip.bg(theme::surface_raised())
-                    .text_color(theme::text_faint())
+                chip.text_color(theme::text_faint())
             })
             .when(!selected && !disabled, |chip| {
-                chip.bg(theme::surface_raised())
-                    .text_color(theme::text_soft())
+                chip.text_color(theme::text_soft())
                     .cursor_pointer()
                     .hover(|chip| chip.bg(theme::border_strong()))
             })

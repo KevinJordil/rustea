@@ -14,10 +14,9 @@ use crate::sidebar_model::{any_unread_channel, unread_chat_count};
 use crate::theme;
 use app_ui_kit::layout::{RAIL_ITEM_WIDTH, RAIL_WIDTH};
 
-const ITEM_HEIGHT: f32 = 52.;
-const ICON_SIZE: f32 = 20.;
-const LABEL_INSET: f32 = 2.;
-const LABEL_HEIGHT: f32 = 12.;
+/// Teams shows the rail as icons only: the label is in the tooltip.
+const ITEM_HEIGHT: f32 = 46.;
+const ICON_SIZE: f32 = 22.;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RailBadge {
@@ -113,6 +112,7 @@ fn rail_items(
     items
 }
 
+#[cfg(test)]
 fn display_label(item: &RailItem) -> String {
     match item.tab {
         SidebarTab::Chats => tr("rail.chat_short"),
@@ -153,11 +153,8 @@ fn item_element(item: &RailItem, active: bool) -> Stateful<Div> {
         .flex_none()
         .items_center()
         .justify_center()
-        .pt(px(2.))
-        .gap(px(4.))
         .rounded(px(10.))
         .cursor_pointer()
-        .when(active, |button| button.bg(theme::surface_raised()))
         .when(!active, |button| {
             button.hover(|button| button.bg(theme::row_hover()))
         })
@@ -166,17 +163,6 @@ fn item_element(item: &RailItem, active: bool) -> Stateful<Div> {
         } else {
             icon(item.icon, ICON_SIZE, color)
         })
-        .child(
-            div()
-                .max_w(px(RAIL_ITEM_WIDTH - 2. * LABEL_INSET))
-                .truncate()
-                .h(px(LABEL_HEIGHT))
-                .text_size(px(9.))
-                .line_height(px(LABEL_HEIGHT))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(color)
-                .child(display_label(item)),
-        )
         .children(badge(item.badge))
         .tooltip(move |window, cx| Tooltip::new(tooltip.clone()).build(window, cx))
 }
