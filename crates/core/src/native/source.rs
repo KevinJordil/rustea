@@ -39,7 +39,8 @@ static PROFILES_REFRESH: AtomicBool = AtomicBool::new(false);
 static CACHES_DIRTY: AtomicBool = AtomicBool::new(false);
 /// The store is read once per process; later syncs keep the caches in memory.
 static CACHES_LOADED: Once = Once::new();
-const META_ROSTERS: &str = "native_rosters";
+/// Versioned: rosters saved before guests were kept must be read again.
+const META_ROSTERS: &str = "native_rosters.v2";
 const META_PROFILES: &str = "native_profiles";
 
 fn roster_key(conversation: &Value) -> String {
@@ -107,7 +108,12 @@ impl<'a> NativeChats<'a> {
         let items = conversations
             .into_iter()
             .zip(rosters)
-            .filter_map(|(conversation, roster)| graph_chat(conversation, self.named(roster, true)))
+            .filter_map(|(conversation, roster)| {
+                // Only a 1:1 hides an id the directory does not know (a bot); in a group it is
+                // a person from another organisation, and Teams counts them.
+                let one_on_one = chat_type(conversation) == Some("oneOnOne");
+                graph_chat(conversation, self.named(roster, one_on_one))
+            })
             .collect();
         Ok(ChatsPage {
             items,

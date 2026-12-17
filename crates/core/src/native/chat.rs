@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use super::message::graph_message_json;
 
 pub(super) const ORGID_PREFIX: &str = "8:orgid:";
+const PERSON_PREFIX: &str = "8:";
 const ONE_ON_ONE_SUFFIX: &str = "@unq.gbl.spaces";
 const OWNER_ROLE: &str = "admin";
 const PICTURE_PREFIX: &str = "URL@";
@@ -54,7 +55,17 @@ pub fn thread_members(thread: &Value) -> Vec<NativeMember> {
         .into_iter()
         .flatten()
         .filter_map(|member| {
-            let user_id = member["id"].as_str()?.strip_prefix(ORGID_PREFIX)?;
+            // People are `8:` ids: work accounts (`8:orgid:`) and guests signed in with a
+            // personal account (`8:live:`). Teams counts both; bots (`28:`) are not members.
+            let mri = member["id"].as_str()?;
+            let user_id = match mri.strip_prefix(ORGID_PREFIX) {
+                Some(user_id) => user_id,
+                None if mri.starts_with(PERSON_PREFIX) => chatsvc::graph_events::user_id(mri),
+                None => return None,
+            };
+            if user_id.is_empty() {
+                return None;
+            }
             Some(NativeMember {
                 user_id: user_id.to_owned(),
                 owner: member["role"]
@@ -243,6 +254,24 @@ mod tests {
 
     use super::*;
     use crate::mapping::chat_record;
+
+    #[test]
+    fn thread_members_keep_guests_and_leave_out_bots() {
+        let thread = json!({"members": [
+            {"id": "8:orgid:00000000-0000-0000-0000-000000000001", "role": "Admin"},
+            {"id": "8:live:guest.example"},
+            {"id": "28:00000000-0000-0000-0000-0000000000b0"},
+            {"id": "8:"},
+        ]});
+        let ids: Vec<String> = thread_members(&thread)
+            .into_iter()
+            .map(|member| member.user_id)
+            .collect();
+        assert_eq!(
+            ids,
+            ["00000000-0000-0000-0000-000000000001", "guest.example"]
+        );
+    }
     use store::ChatRecord;
 
     fn conversation(id: &str, product: &str) -> Value {
