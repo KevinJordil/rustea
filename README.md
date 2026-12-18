@@ -10,10 +10,10 @@
 [![GPUI](https://img.shields.io/badge/UI-GPUI-c4642d)](https://www.gpui.rs/)
 [![Platform](https://img.shields.io/badge/packages-Debian%20%7C%20Ubuntu%20%7C%20Arch-3b3b3b)](#install)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea043)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/KevinJordil/rusty-teams?include_prereleases&label=release)](https://github.com/KevinJordil/rusty-teams/releases)
+[![Latest release](https://img.shields.io/github/v/release/KevinJordil/rustea?include_prereleases&label=release)](https://github.com/KevinJordil/rustea/releases)
 [![Fork of Rusty Teams](https://img.shields.io/badge/fork%20of-danieldaeschle%2Frusty--teams-555)](https://github.com/danieldaeschle/rusty-teams)
 
-[What this fork adds](#what-this-fork-adds) · [Install](#install) · [Features](#features) · [How it works](#how-it-works) · [Releases](https://github.com/KevinJordil/rusty-teams/releases) · [Original project](https://github.com/danieldaeschle/rusty-teams)
+[What this fork adds](#what-this-fork-adds) · [Install](#install) · [Features](#features) · [How it works](#how-it-works) · [Releases](https://github.com/KevinJordil/rustea/releases) · [Original project](https://github.com/danieldaeschle/rusty-teams)
 
 </div>
 
@@ -36,7 +36,7 @@ Releases are tagged `v<version>+kj.<n>`, for example `v0.10.1+kj.2`: the version
 
 ## Install
 
-Download the packages from [the Releases page of this fork](https://github.com/KevinJordil/rusty-teams/releases).
+Download the packages from [the Releases page of this fork](https://github.com/KevinJordil/rustea/releases).
 
 ```sh
 # Debian and Ubuntu
@@ -282,7 +282,7 @@ Building a macOS `.app` requires the Xcode Command Line Tools and [rustup](https
 
 ## Contributors
 
-Rustea exists thanks to the original project. Issues and changes for this fork go to [its issues](https://github.com/KevinJordil/rusty-teams/issues); everything else belongs upstream, starting with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) maps each area to its files.
+Rustea exists thanks to the original project. Issues and changes for this fork go to [its issues](https://github.com/KevinJordil/rustea/issues); everything else belongs upstream, starting with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) maps each area to its files.
 
 ### Maintainers of the original Rusty Teams
 

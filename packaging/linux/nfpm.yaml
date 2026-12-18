@@ -14,7 +14,7 @@ release: 1
 section: net
 priority: optional
 maintainer: ${RUSTY_TEAMS_MAINTAINER}
-homepage: https://github.com/KevinJordil/rusty-teams
+homepage: https://github.com/KevinJordil/rustea
 license: MIT
 description: |-
   Rustea: a fast, native Microsoft Teams client, a fork of Rusty Teams.

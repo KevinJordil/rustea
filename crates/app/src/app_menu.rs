@@ -21,7 +21,7 @@ use crate::views::actions::{COMPOSER_KEY_CONTEXT, PastePlainText};
 use crate::views::shortcuts::{OpenSettings, ZoomIn, ZoomOut, ZoomReset};
 
 /// "Rustea Help" opens the project README.
-const HELP_URL: &str = "https://github.com/KevinJordil/rusty-teams#readme";
+const HELP_URL: &str = "https://github.com/KevinJordil/rustea#readme";
 
 actions!(
     app_menu,
