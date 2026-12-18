@@ -654,6 +654,7 @@ calls:
     title: Calls
     history: History
     speed_dial: Speed dial
+    dial_placeholder: "Type a name or number"
     speed_dial_empty: Add people to speed dial for quick access.
     speed_dial_add: Add to speed dial
     pick_one: Pick one person to call

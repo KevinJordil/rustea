@@ -254,6 +254,7 @@ pub struct NewChatDraft {
     excluded: Vec<String>,
     form_field: bool,
     narrow: Option<NarrowField>,
+    dials_numbers: bool,
     remote: Vec<Pick>,
     highlighted: usize,
     popup_open: bool,
@@ -286,6 +287,7 @@ impl NewChatDraft {
             excluded: Vec::new(),
             form_field: false,
             narrow: None,
+            dials_numbers: false,
             remote: Vec::new(),
             highlighted: 0,
             popup_open: true,
@@ -308,6 +310,16 @@ impl NewChatDraft {
     pub fn narrow(mut self, narrow: NarrowField) -> Self {
         self.narrow = Some(narrow);
         self
+    }
+
+    /// For the dial pad field: a phone number typed in it is dialled, not searched.
+    pub fn dials_numbers(mut self) -> Self {
+        self.dials_numbers = true;
+        self
+    }
+
+    fn typed_a_number(&self, cx: &App) -> bool {
+        self.dials_numbers && crate::call::dial::dialable_number(&self.query_text(cx)).is_some()
     }
 
     pub fn excluding(mut self, user_ids: Vec<String>) -> Self {
@@ -357,6 +369,31 @@ impl NewChatDraft {
         }
     }
 
+    /// What is typed in the field, beside the picked people.
+    pub fn query(&self, cx: &App) -> String {
+        self.query_text(cx)
+    }
+
+    pub fn set_placeholder(
+        &mut self,
+        placeholder: SharedString,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.query.update(cx, |input, cx| {
+            input.set_placeholder(placeholder, window, cx)
+        });
+    }
+
+    /// Adds `text` at the end of the field, as a dial pad key does.
+    pub fn type_into_query(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let value = format!("{}{text}", self.query.read(cx).value());
+        self.query
+            .update(cx, |input, cx| input.set_value(value, window, cx));
+        self.on_query_changed(cx);
+        cx.notify();
+    }
+
     fn query_text(&self, cx: &App) -> String {
         self.query.read(cx).value().trim().to_owned()
     }
@@ -387,7 +424,9 @@ impl NewChatDraft {
     }
 
     fn popup_visible(&self, cx: &App) -> bool {
-        self.popup_open && (!self.results(cx).is_empty() || !self.query_text(cx).is_empty())
+        self.popup_open
+            && !self.typed_a_number(cx)
+            && (!self.results(cx).is_empty() || !self.query_text(cx).is_empty())
     }
 
     fn on_query_event(
@@ -435,6 +474,10 @@ impl NewChatDraft {
         self.search_failed = false;
         self.remote.clear();
         let query = self.query_text(cx);
+        if self.typed_a_number(cx) {
+            cx.notify();
+            return;
+        }
         let (demo, engine) = {
             let state = self.app.read(cx);
             (state.mode.demo, state.engine.clone())

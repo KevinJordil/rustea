@@ -24,6 +24,25 @@ pub const CALLS_DIAL_TAG: &str = "shell/islands/main/calls-dial";
 pub const CALLS_HISTORY_TAG: &str = "shell/islands/main/calls-history";
 pub const CALLS_SPEED_DIAL_TAG: &str = "shell/islands/main/calls-speed-dial";
 pub const CALLS_DIAL_TO_TAG: &str = "shell/islands/main/calls-dial/to";
+pub const CALLS_DIAL_PAD_TAG: &str = "shell/islands/main/calls-dial/pad";
+/// The dial pad of the Teams Calls page: each digit with the letters under it.
+const DIAL_KEYS: [(&str, &str); 12] = [
+    ("1", ""),
+    ("2", "ABC"),
+    ("3", "DEF"),
+    ("4", "GHI"),
+    ("5", "JKL"),
+    ("6", "MNO"),
+    ("7", "PQRS"),
+    ("8", "TUV"),
+    ("9", "WXYZ"),
+    ("*", ""),
+    ("0", "+"),
+    ("#", ""),
+];
+const DIAL_KEY_HEIGHT: f32 = 64.;
+const DIAL_DIGIT_SIZE: f32 = 22.;
+const DIAL_LETTERS_SIZE: f32 = 10.;
 pub const CALLS_HISTORY_TITLE_TAG: &str = "shell/islands/main/calls-history/title";
 pub const CALLS_HISTORY_FILTERS_TAG: &str = "shell/islands/main/calls-history/filters";
 const CALLS_SCROLL_DIVIDER: &str = "shell/islands/main/calls-history/divider-scroll";
@@ -355,6 +374,10 @@ impl CallsPage {
             NewChatDraft::new(people_app, window, cx)
                 .compact()
                 .narrow(DIAL_NARROW_FIELD)
+                .dials_numbers()
+        });
+        people.update(cx, |people, cx| {
+            people.set_placeholder(tr("calls.page.dial_placeholder").into(), window, cx)
         });
         let speed_dial_app = app.clone();
         let speed_dial_people =
@@ -412,6 +435,13 @@ impl CallsPage {
     }
 
     fn call_picked(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(number) = self.typed_number(cx) {
+            self.app
+                .update(cx, |state, cx| state.call_phone_number(&number, cx));
+            self.people
+                .update(cx, |people, cx| people.reset(window, cx));
+            return;
+        }
         let picked = self.people.read(cx).chips().to_vec();
         let [person] = picked.as_slice() else {
             return;
@@ -566,9 +596,57 @@ impl CallsPage {
             .child(body.flex_1().min_h_0())
     }
 
+    /// The phone number typed in the field, when no person is picked.
+    fn typed_number(&self, cx: &App) -> Option<String> {
+        let people = self.people.read(cx);
+        if !people.chips().is_empty() {
+            return None;
+        }
+        crate::call::dial::dialable_number(&people.query(cx))
+    }
+
+    fn dial_pad(&self, cx: &mut Context<Self>) -> Div {
+        let mut pad = div()
+            .debug_selector(|| CALLS_DIAL_PAD_TAG.into())
+            .grid()
+            .grid_cols(3)
+            .w_full();
+        for (digit, letters) in DIAL_KEYS {
+            pad = pad.child(
+                v_flex()
+                    .id(SharedString::from(format!("calls-dial-key-{digit}")))
+                    .h(px(DIAL_KEY_HEIGHT))
+                    .items_center()
+                    .justify_center()
+                    .rounded(px(4.))
+                    .cursor_pointer()
+                    .hover(|key| key.bg(theme::row_hover()))
+                    .text_color(theme::accent_text())
+                    .child(
+                        div()
+                            .text_size(px(DIAL_DIGIT_SIZE))
+                            .line_height(px(DIAL_DIGIT_SIZE + 4.))
+                            .child(digit),
+                    )
+                    .child(
+                        div()
+                            .h(px(DIAL_LETTERS_SIZE + 4.))
+                            .text_size(px(DIAL_LETTERS_SIZE))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(letters),
+                    )
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.people
+                            .update(cx, |people, cx| people.type_into_query(digit, window, cx));
+                    })),
+            );
+        }
+        pad
+    }
+
     fn dial_column(&self, window_width: f32, cx: &mut Context<Self>) -> Div {
         let picked = self.people.read(cx).chips().len();
-        let callable = picked == 1;
+        let callable = picked == 1 || self.typed_number(cx).is_some();
         v_flex()
             .debug_selector(|| CALLS_DIAL_TAG.into())
             .w(px(dial_width(window_width)))
@@ -581,6 +659,7 @@ impl CallsPage {
                     .debug_selector(|| CALLS_DIAL_TO_TAG.into())
                     .child(self.people.clone()),
             )
+            .child(self.dial_pad(cx))
             .child(
                 Button::new("calls-dial-call")
                     .w_full()

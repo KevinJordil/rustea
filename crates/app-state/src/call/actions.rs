@@ -350,6 +350,35 @@ impl AppState {
         }
     }
 
+    /// Calls a phone number typed in the dial pad of the Calls page. A phone line has no
+    /// chat, so the call carries none.
+    pub fn call_phone_number(&mut self, number: &str, cx: &mut Context<Self>) {
+        if self.call.is_some() {
+            self.show_call(true, cx);
+            return;
+        }
+        let callees = vec![(
+            format!("{}{number}", calling::push::PHONE_PREFIX),
+            number.to_owned(),
+        )];
+        let spec = CallSpec::People {
+            callees: callees
+                .iter()
+                .map(|(mri, name)| Callee {
+                    mri: mri.clone(),
+                    display_name: name.clone(),
+                })
+                .collect(),
+            thread_id: String::new(),
+        };
+        let Some(handle) = self.place_call(spec, DemoCall::People(callees.clone()), false, cx)
+        else {
+            return;
+        };
+        let model = CallModel::people(number, &callees);
+        self.begin_call(handle, model, None, cx);
+    }
+
     pub fn join_meeting_call(&mut self, conversation_id: &str, cx: &mut Context<Self>) {
         if self.call.is_some() {
             self.show_call(true, cx);

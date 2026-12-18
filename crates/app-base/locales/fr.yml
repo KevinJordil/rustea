@@ -654,6 +654,7 @@ calls:
     title: Appels
     history: Historique
     speed_dial: Numérotation abrégée
+    dial_placeholder: "Saisissez un nom ou un numéro"
     speed_dial_empty: Ajoutez des personnes à la numérotation abrégée pour un accès rapide.
     speed_dial_add: Ajouter à la numérotation abrégée
     pick_one: Choisissez une personne à appeler

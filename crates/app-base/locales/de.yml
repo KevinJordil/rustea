@@ -654,6 +654,7 @@ calls:
     title: Anrufe
     history: Verlauf
     speed_dial: Kurzwahl
+    dial_placeholder: "Name oder Nummer eingeben"
     speed_dial_empty: Personen zur Kurzwahl hinzufügen für schnellen Zugriff.
     speed_dial_add: Zur Kurzwahl hinzufügen
     pick_one: Eine Person zum Anrufen wählen

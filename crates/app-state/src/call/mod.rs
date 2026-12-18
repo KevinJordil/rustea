@@ -2,6 +2,7 @@ pub mod actions;
 pub mod calendar;
 pub mod calendar_settings;
 pub mod consult;
+pub mod dial;
 pub mod end_actions;
 pub mod features;
 pub mod history;

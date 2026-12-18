@@ -1124,9 +1124,13 @@ pub fn one_to_one_thread(own_object_id: &str, peer_mri: &str) -> Option<String> 
 impl InviteTarget {
     pub fn is_one_to_one(&self) -> bool {
         match self {
-            InviteTarget::People { callees, thread_id } => {
-                callees.len() == 1 && thread_id.ends_with(ONE_TO_ONE_THREAD_SUFFIX)
-            }
+            // Teams web calls a phone number like a person: one callee, no chat.
+            InviteTarget::People { callees, thread_id } => match callees.as_slice() {
+                [callee] => {
+                    thread_id.ends_with(ONE_TO_ONE_THREAD_SUFFIX) || is_phone_line(&callee.mri)
+                }
+                _ => false,
+            },
             InviteTarget::Echo | InviteTarget::Meeting(_) => false,
         }
     }
@@ -1147,6 +1151,8 @@ fn group_chat(invitation: &Invitation<'_>) -> Value {
     }
     match invitation.target {
         InviteTarget::Echo => Value::Null,
+        // A call to a phone number belongs to no chat.
+        InviteTarget::People { thread_id, .. } if thread_id.is_empty() => Value::Null,
         InviteTarget::People { thread_id, .. } => json!({"threadId": thread_id, "messageId": null}),
         InviteTarget::Meeting(meeting) => {
             json!({
@@ -1157,7 +1163,15 @@ fn group_chat(invitation: &Invitation<'_>) -> Value {
     }
 }
 
+fn is_phone_line(mri: &str) -> bool {
+    mri.starts_with(crate::push::PHONE_PREFIX)
+}
+
+/// Teams web names a phone line by its number alone, with a participant id of its own.
 fn callee_wire(callee: &Callee) -> Value {
+    if is_phone_line(&callee.mri) {
+        return json!({"id": callee.mri, "participantId": uuid::Uuid::new_v4().to_string()});
+    }
     json!({"id": callee.mri, "displayName": callee.display_name})
 }
 
@@ -1846,6 +1860,29 @@ mod tests {
                 .len(),
             11
         );
+    }
+
+    #[test]
+    fn a_phone_number_is_called_directly_by_its_number_alone() {
+        let target = InviteTarget::People {
+            callees: vec![callee("4:+41791234567", "+41791234567")],
+            thread_id: String::new(),
+        };
+        assert!(target.is_one_to_one());
+        let body = body_for(&target);
+        let to = &body["participants"]["to"][0];
+        assert_eq!(to["id"], "4:+41791234567");
+        assert!(to.get("displayName").is_none());
+        assert!(
+            to["participantId"]
+                .as_str()
+                .is_some_and(|id| !id.is_empty())
+        );
+        assert_eq!(body["groupChat"], Value::Null);
+        assert_eq!(body["conversationRequest"]["suppressDialout"], false);
+        let media = &body["callInvitation"]["mediaContent"];
+        assert_eq!(media["requiredFeatures"], "nonByPass");
+        assert!(body["callInvitation"]["pstnContent"].is_object());
     }
 
     #[test]
