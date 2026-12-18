@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="crates/app/assets/icon/teams-fast-256.png" alt="Rusty Teams KJ logo" width="112">
+<img src="crates/app/assets/icon/teams-fast-256.png" alt="Rustea logo" width="112">
 
-# Rusty Teams KJ
+# Rustea
 
 **A native Microsoft Teams client in Rust that looks and behaves even more like Teams, with phone calls. A fork of [Rusty Teams](https://github.com/danieldaeschle/rusty-teams).**
 
@@ -22,7 +22,7 @@
 
 ## What this fork adds
 
-Rusty Teams KJ is [KevinJordil](https://github.com/KevinJordil)'s fork of [Rusty Teams](https://github.com/danieldaeschle/rusty-teams), the native Teams client created by Daniel Däschle and its contributors. It builds on their work, follows the original `main`, and adds changes on top:
+Rustea is [KevinJordil](https://github.com/KevinJordil)'s fork of [Rusty Teams](https://github.com/danieldaeschle/rusty-teams), the native Teams client created by Daniel Däschle and its contributors. It builds on their work, follows the original `main`, and adds changes on top:
 
 | Area | What changes |
 |---|---|
@@ -46,7 +46,7 @@ sudo apt install ./rusty-teams-0.10.1+kj.2-linux-x86_64.deb
 sudo pacman -U rusty-teams-0.10.1.kj2-linux-x86_64.pkg.tar.zst
 ```
 
-Then sign in with your work account: nothing to register, so it works in company tenants too. The packages install the same `rusty-teams` app as the original, so they replace it and keep its settings.
+Then sign in with your work account: nothing to register, so it works in company tenants too. The packages are still named `rusty-teams` and install the same app as the original, so they replace it and keep its settings.
 
 This fork publishes Linux packages only. For Windows, macOS, the install script and Homebrew, use [the original Rusty Teams](https://github.com/danieldaeschle/rusty-teams#install).
 
@@ -282,7 +282,7 @@ Building a macOS `.app` requires the Xcode Command Line Tools and [rustup](https
 
 ## Contributors
 
-Rusty Teams KJ exists thanks to the original project. Issues and changes for this fork go to [its issues](https://github.com/KevinJordil/rusty-teams/issues); everything else belongs upstream, starting with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) maps each area to its files.
+Rustea exists thanks to the original project. Issues and changes for this fork go to [its issues](https://github.com/KevinJordil/rusty-teams/issues); everything else belongs upstream, starting with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) maps each area to its files.
 
 ### Maintainers of the original Rusty Teams
 

@@ -14,10 +14,10 @@ release: 1
 section: net
 priority: optional
 maintainer: ${RUSTY_TEAMS_MAINTAINER}
-homepage: https://github.com/danieldaeschle/rusty-teams
+homepage: https://github.com/KevinJordil/rusty-teams
 license: MIT
 description: |-
-  A fast, native Microsoft Teams chat client.
+  Rustea: a fast, native Microsoft Teams client, a fork of Rusty Teams.
   Chats, channels, meetings and calls with video and screen sharing, desktop
   notifications and a tray icon. Signs in through a Teams web page in a
   Chromium- or Firefox-based browser and never sees the password.

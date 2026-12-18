@@ -38,7 +38,7 @@ common:
   unknown: "不明"
 notice:
   generic_detail: "問題が発生しました: %{detail}"
-  refused_org_no_sign_in: "%{name} はまだ Rusty Teams で表示できないサインインを求めているため、ホーム組織を開いています"
+  refused_org_no_sign_in: "%{name} はまだ Rustea で表示できないサインインを求めているため、ホーム組織を開いています"
   refused_org: "%{name} へのサインインが完了しなかったため、ホーム組織を開いています。再試行するには、もう一度 %{name} に切り替えてください。"
   personal_reaction_unavailable: "個人用 Teams Free ではまだ使えません: リアクションは送信されませんでした"
   personal_delete_unavailable: "個人用 Teams Free ではまだ使えません: メッセージは削除されませんでした"
@@ -281,7 +281,7 @@ settings:
     team_mentions: "チームの @メンション"
   appearance:
     color_scheme: 配色
-    color_scheme_detail: Rusty Teams で使う色
+    color_scheme_detail: Rustea で使う色
     theme: テーマ
     theme_detail: Teams で使うテーマ
     theme_follow_os: オペレーティング システムのテーマに従う
@@ -290,7 +290,7 @@ settings:
     theme_high_contrast: ハイ コントラスト
     language:
       title: 言語
-      detail: Rusty Teams とコントロールの言語
+      detail: Rustea とコントロールの言語
       follow_system: システムに従う
     region:
       title: 地域
@@ -380,7 +380,7 @@ settings:
     not_installed: "未インストール"
     note_direct: "エージェントはここで許可したものだけを参照できます。確認なしの場合は、あなたとして送信します。"
     note_review: "エージェントはここで許可したものだけを参照できます。エージェントが送信することはなく、送信するのはあなたです。"
-    off: "オフ - エージェントは Rusty Teams にアクセスできません"
+    off: "オフ - エージェントは Rustea にアクセスできません"
     out_of_date: "古いバージョン - 更新"
     port: "ポート"
     port_detail: "このコンピューターからのみ接続できます"
@@ -499,8 +499,8 @@ notify:
   sent_picture: "画像を送信しました"
   ends_current_call: "承諾すると現在の通話が終了します"
 install:
-  title: Rusty Teams をインストールしますか?
-  body: "Rusty Teams を %{folder} に配置して、アプリケーション メニューに追加しますか?"
+  title: Rustea をインストールしますか?
+  body: "Rustea を %{folder} に配置して、アプリケーション メニューに追加しますか?"
   move: インストール
   not_now: 後で
   dont_ask: "今後確認しない"
@@ -510,7 +510,7 @@ install:
   menu_title: アプリケーション メニュー
   installed_detail: "%{folder} にインストール済み"
   other_copy_detail: "別のビルドが %{folder} にインストールされています"
-  not_installed_detail: 未インストール。インストールすると Rusty Teams がアプリケーション メニューに追加されます
+  not_installed_detail: 未インストール。インストールすると Rustea がアプリケーション メニューに追加されます
   replace: このビルドで置き換える
   remove: 削除
   ask_on_start: 起動時にインストールを確認する
@@ -523,16 +523,16 @@ install:
   auto_updates: 更新
   auto_updates_detail: 新しいリリースを確認します。インストール済みのコピーは自動で更新され、それ以外のコピーではリリース ページが開きます
   update_available_title: 更新プログラムがあります
-  update_available_body: "Rusty Teams %{version} が利用できます。現在のバージョンは %{current} です。"
+  update_available_body: "Rustea %{version} が利用できます。現在のバージョンは %{current} です。"
   update_now: 更新
   update_downloading: "%{version} をダウンロードしています... %{percent}%"
   hide: 非表示
   update_ready_title: 更新の準備ができました
-  update_ready_body: "%{version} をダウンロードしました。更新を完了するには Rusty Teams を再起動してください。"
+  update_ready_body: "%{version} をダウンロードしました。更新を完了するには Rustea を再起動してください。"
   later: 後で
   restart_now: 今すぐ再起動
   open_release: リリースを開く
-  up_to_date: Rusty Teams は最新です
+  up_to_date: Rustea は最新です
   update_failed: "更新を確認できませんでした: %{detail}"
 calls:
   notice:
@@ -1195,7 +1195,7 @@ agents:
 auth:
   sign_in: サインイン
   splash:
-    starting: Rusty Teams を起動しています
+    starting: Rustea を起動しています
     signing_in: サインインしています
     opening_browser: サインイン用にブラウザーを開いています…
     awaiting_browser: 開いたブラウザー ウィンドウで Teams にサインインしてください

@@ -38,7 +38,7 @@ common:
   unknown: "Neznáme"
 notice:
   generic_detail: "Vyskytla sa chyba: %{detail}"
-  refused_org_no_sign_in: "Organizácia %{name} vyžaduje prihlásenie, ktoré Rusty Teams zatiaľ nedokáže zobraziť, preto je otvorená vaša domovská organizácia."
+  refused_org_no_sign_in: "Organizácia %{name} vyžaduje prihlásenie, ktoré Rustea zatiaľ nedokáže zobraziť, preto je otvorená vaša domovská organizácia."
   refused_org: "Prihlásenie do organizácie %{name} sa nedokončilo, preto je otvorená vaša domovská organizácia. Ak to chcete skúsiť znova, prepnite sa opäť na %{name}."
   personal_reaction_unavailable: "V osobnom Teams Free zatiaľ nie je dostupné: reakcia nebola odoslaná"
   personal_delete_unavailable: "V osobnom Teams Free zatiaľ nie je dostupné: správa nebola odstránená"
@@ -298,7 +298,7 @@ settings:
     team_mentions: "@zmienky tímu"
   appearance:
     color_scheme: Farebná schéma
-    color_scheme_detail: Farby používané v aplikácii Rusty Teams
+    color_scheme_detail: Farby používané v aplikácii Rustea
     theme: Téma
     theme_detail: Téma používaná v aplikácii Teams
     theme_follow_os: Prispôsobiť téme operačného systému
@@ -307,7 +307,7 @@ settings:
     theme_high_contrast: Vysoký kontrast
     language:
       title: Jazyk
-      detail: Jazyk aplikácie Rusty Teams a jej ovládacích prvkov
+      detail: Jazyk aplikácie Rustea a jej ovládacích prvkov
       follow_system: Podľa systému
     region:
       title: Región
@@ -397,7 +397,7 @@ settings:
     not_installed: "Nenainštalované"
     note_direct: "Agenti vidia iba to, čo je tu povolené. Bez kontroly odosielajú správy vo vašom mene."
     note_review: "Agenti vidia iba to, čo je tu povolené. Nikdy neodosielajú správy sami – odosielate ich vy."
-    off: "Vypnuté – agenti nemajú prístup k aplikácii Rusty Teams"
+    off: "Vypnuté – agenti nemajú prístup k aplikácii Rustea"
     out_of_date: "Neaktuálne – aktualizovať"
     port: "Port"
     port_detail: "Pripojiť sa môže iba tento počítač"
@@ -519,8 +519,8 @@ notify:
   sent_picture: "Odoslal obrázok"
   ends_current_call: "Prijatím sa ukončí aktuálny hovor"
 install:
-  title: Nainštalovať Rusty Teams?
-  body: "Presunúť Rusty Teams do priečinka %{folder} a pridať ho do ponuky aplikácií?"
+  title: Nainštalovať Rustea?
+  body: "Presunúť Rustea do priečinka %{folder} a pridať ho do ponuky aplikácií?"
   move: Inštalovať
   not_now: Teraz nie
   dont_ask: "Znova sa nepýtať"
@@ -530,7 +530,7 @@ install:
   menu_title: Ponuka aplikácií
   installed_detail: "Nainštalované v priečinku %{folder}"
   other_copy_detail: "V priečinku %{folder} je nainštalovaná iná zostava"
-  not_installed_detail: Nie je nainštalované. Inštalácia pridá Rusty Teams do ponuky aplikácií
+  not_installed_detail: Nie je nainštalované. Inštalácia pridá Rustea do ponuky aplikácií
   replace: Nahradiť touto zostavou
   remove: Odstrániť
   ask_on_start: Pri spustení sa opýtať na inštaláciu
@@ -543,16 +543,16 @@ install:
   auto_updates: Aktualizácie
   auto_updates_detail: Vyhľadávať nové vydania. Nainštalovaná verzia sa aktualizuje sama; ostatné kópie otvoria stránku vydaní.
   update_available_title: Je dostupná aktualizácia
-  update_available_body: "Je dostupná verzia Rusty Teams %{version}. Momentálne používate verziu %{current}."
+  update_available_body: "Je dostupná verzia Rustea %{version}. Momentálne používate verziu %{current}."
   update_now: Aktualizovať
   update_downloading: "Sťahuje sa verzia %{version}... %{percent}%"
   hide: Skryť
   update_ready_title: Aktualizácia je pripravená
-  update_ready_body: "Verzia %{version} je stiahnutá. Reštartujte Rusty Teams a dokončite aktualizáciu."
+  update_ready_body: "Verzia %{version} je stiahnutá. Reštartujte Rustea a dokončite aktualizáciu."
   later: Neskôr
   restart_now: Reštartovať teraz
   open_release: Otvoriť vydanie
-  up_to_date: Rusty Teams je aktuálny
+  up_to_date: Rustea je aktuálny
   update_failed: "Kontrola aktualizácií zlyhala: %{detail}"
 calls:
   notice:
@@ -1228,7 +1228,7 @@ agents:
 auth:
   sign_in: Prihlásiť sa
   splash:
-    starting: Spúšťa sa Rusty Teams
+    starting: Spúšťa sa Rustea
     signing_in: Prebieha prihlasovanie
     opening_browser: Otvára sa prehliadač na prihlásenie…
     awaiting_browser: Prihláste sa do Teams v otvorenom okne prehliadača

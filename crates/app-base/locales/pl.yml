@@ -38,7 +38,7 @@ common:
   unknown: "Nieznane"
 notice:
   generic_detail: "Coś poszło nie tak: %{detail}"
-  refused_org_no_sign_in: "%{name} wymaga logowania, którego Rusty Teams nie umie jeszcze tu pokazać, więc otwarto Twoją organizację macierzystą"
+  refused_org_no_sign_in: "%{name} wymaga logowania, którego Rustea nie umie jeszcze tu pokazać, więc otwarto Twoją organizację macierzystą"
   refused_org: "Logowanie do %{name} nie zostało dokończone, więc otwarto Twoją organizację macierzystą. Przełącz się ponownie na %{name}, aby spróbować jeszcze raz."
   personal_reaction_unavailable: "Jeszcze niedostępne w osobistym Teams Free: reakcja nie została wysłana"
   personal_delete_unavailable: "Jeszcze niedostępne w osobistym Teams Free: wiadomość nie została usunięta"
@@ -298,7 +298,7 @@ settings:
     team_mentions: "@wzmianki zespołu"
   appearance:
     color_scheme: Schemat kolorów
-    color_scheme_detail: Kolory używane w Rusty Teams
+    color_scheme_detail: Kolory używane w Rustea
     theme: Motyw
     theme_detail: Motyw używany w Teams
     theme_follow_os: Zgodnie z motywem systemu
@@ -307,7 +307,7 @@ settings:
     theme_high_contrast: Duży kontrast
     language:
       title: Język
-      detail: Język Rusty Teams i kontrolek
+      detail: Język Rustea i kontrolek
       follow_system: Zgodnie z systemem
     region:
       title: Region
@@ -397,7 +397,7 @@ settings:
     not_installed: "Nie zainstalowano"
     note_direct: "Agenci widzą tylko to, na co tu pozwolisz. Bez przeglądu wysyłają jako Ty."
     note_review: "Agenci widzą tylko to, na co tu pozwolisz. Nigdy nie wysyłają - robisz to Ty."
-    off: "Wyłączone - agenci nie mają dostępu do Rusty Teams"
+    off: "Wyłączone - agenci nie mają dostępu do Rustea"
     out_of_date: "Nieaktualne - zaktualizuj"
     port: "Port"
     port_detail: "Połączyć się może tylko ten komputer"
@@ -519,8 +519,8 @@ notify:
   sent_picture: "Wysłano obraz"
   ends_current_call: "Odebranie kończy bieżące połączenie"
 install:
-  title: Zainstalować Rusty Teams?
-  body: "Umieścić Rusty Teams w %{folder} i dodać do menu aplikacji?"
+  title: Zainstalować Rustea?
+  body: "Umieścić Rustea w %{folder} i dodać do menu aplikacji?"
   move: Zainstaluj
   not_now: Nie teraz
   dont_ask: "Nie pytaj więcej"
@@ -530,7 +530,7 @@ install:
   menu_title: Menu aplikacji
   installed_detail: "Zainstalowano w %{folder}"
   other_copy_detail: "W %{folder} jest zainstalowana inna wersja"
-  not_installed_detail: Nie zainstalowano. Instalacja dodaje Rusty Teams do menu aplikacji
+  not_installed_detail: Nie zainstalowano. Instalacja dodaje Rustea do menu aplikacji
   replace: Zastąp tą wersją
   remove: Usuń
   ask_on_start: Pytaj o instalację przy starcie
@@ -543,16 +543,16 @@ install:
   auto_updates: Aktualizacje
   auto_updates_detail: Sprawdzaj nowe wydania. Zainstalowana kopia aktualizuje się sama, inne kopie otwierają stronę wydania
   update_available_title: Dostępna aktualizacja
-  update_available_body: "Dostępna jest wersja Rusty Teams %{version}. Masz %{current}."
+  update_available_body: "Dostępna jest wersja Rustea %{version}. Masz %{current}."
   update_now: Aktualizuj
   update_downloading: "Pobieranie %{version}... %{percent}%"
   hide: Ukryj
   update_ready_title: Aktualizacja gotowa
-  update_ready_body: "Pobrano %{version}. Uruchom Rusty Teams ponownie, aby dokończyć aktualizację."
+  update_ready_body: "Pobrano %{version}. Uruchom Rustea ponownie, aby dokończyć aktualizację."
   later: Później
   restart_now: Uruchom ponownie
   open_release: Otwórz wydanie
-  up_to_date: Rusty Teams jest aktualny
+  up_to_date: Rustea jest aktualny
   update_failed: "Sprawdzanie aktualizacji nie powiodło się: %{detail}"
 calls:
   notice:
@@ -1228,7 +1228,7 @@ agents:
 auth:
   sign_in: Zaloguj się
   splash:
-    starting: Uruchamianie Rusty Teams
+    starting: Uruchamianie Rustea
     signing_in: Logowanie
     opening_browser: Otwieranie przeglądarki do logowania…
     awaiting_browser: Zaloguj się do Teams w otwartym oknie przeglądarki
