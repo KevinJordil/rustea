@@ -109,6 +109,10 @@ pub fn call_rows<'a>(
                         let user_id = user_id.as_deref()?;
                         names.get(user_id).map(|name| (*name).to_owned())
                     })
+                    // A phone call without a name shows the number.
+                    .or_else(|| {
+                        calling::push::phone_number(entry.peer_id.as_deref()?).map(str::to_owned)
+                    })
                     .unwrap_or_else(|| app_base::ui_locale::tr("calls.model.unknown"))
             };
             CallRow {
@@ -377,6 +381,17 @@ mod tests {
         assert_eq!(duration_label(2280), "38m");
         assert_eq!(duration_label(3600), "1h");
         assert_eq!(duration_label(3900), "1h 5m");
+    }
+
+    #[test]
+    fn a_phone_call_without_a_name_shows_the_number() {
+        let phone = CallLogEntry {
+            peer_id: Some("4:+41791234567".into()),
+            ..entry(CallDirection::Incoming, CallOutcome::Missed, None)
+        };
+        let rows = rows(&[phone], &[]);
+        assert_eq!(rows[0].title, "+41791234567");
+        assert_eq!(rows[0].user_id, None);
     }
 
     #[test]

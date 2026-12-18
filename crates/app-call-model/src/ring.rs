@@ -22,7 +22,7 @@ impl RingEntry {
     }
 
     pub fn caller_name(&self) -> &str {
-        &self.ring.caller.display_name
+        self.ring.caller.shown_name()
     }
 
     pub fn subtitle(&self) -> &'static str {
@@ -137,7 +137,7 @@ impl Rings {
         let outcome = if entry.state.is_missed() {
             RingOutcome::Missed(MissedCall {
                 caller_mri: entry.ring.caller.mri.clone(),
-                caller_name: entry.ring.caller.display_name.clone(),
+                caller_name: entry.caller_name().to_owned(),
                 thread_id: entry.ring.thread_id.clone(),
                 at: Utc::now(),
             })

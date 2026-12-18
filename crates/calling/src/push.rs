@@ -100,6 +100,27 @@ fn read_all(reader: impl Read) -> Option<String> {
     Some(text)
 }
 
+/// Teams addresses a phone line as `4:` and its number (`4:+41791234567`).
+pub const PHONE_PREFIX: &str = "4:";
+
+/// The number of a phone caller or callee, for a name the call does not carry.
+pub fn phone_number(mri: &str) -> Option<&str> {
+    mri.strip_prefix(PHONE_PREFIX)
+        .map(str::trim)
+        .filter(|number| !number.is_empty())
+}
+
+impl Caller {
+    /// The caller's name, or the number of a phone caller who comes without one.
+    pub fn shown_name(&self) -> &str {
+        if self.display_name.trim().is_empty() || self.display_name == self.mri {
+            phone_number(&self.mri).unwrap_or(&self.display_name)
+        } else {
+            &self.display_name
+        }
+    }
+}
+
 fn text_of(value: &Value) -> Option<String> {
     value
         .as_str()
@@ -195,6 +216,26 @@ mod tests {
             PushEvent::IncomingCall(notification) => *notification,
             other => panic!("not a call: {other:?}"),
         }
+    }
+
+    #[test]
+    fn a_phone_caller_is_shown_by_their_number() {
+        let mut phone = payload();
+        phone["callNotification"]["from"] = json!({"id": "4:+41791234567"});
+        let notification = incoming(&gp_body(&phone));
+        assert_eq!(notification.caller.mri, "4:+41791234567");
+        assert_eq!(notification.caller.shown_name(), "+41791234567");
+        let named = Caller {
+            mri: "4:+41791234567".into(),
+            display_name: "Cara".into(),
+        };
+        assert_eq!(named.shown_name(), "Cara");
+        let echoed = Caller {
+            mri: "4:+41791234567".into(),
+            display_name: "4:+41791234567".into(),
+        };
+        assert_eq!(echoed.shown_name(), "+41791234567");
+        assert_eq!(phone_number("8:orgid:caller"), None);
     }
 
     #[test]
