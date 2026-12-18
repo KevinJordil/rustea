@@ -139,6 +139,9 @@ pub enum EngineEvent {
     /// The calling Trouter socket changed state, with the reason it gave, for the diagnostics
     /// log: a dead callback socket leaves a join on "Joining" (#363).
     CallbackSocket(StatusEvent),
+    /// What became of a push on the callback socket (its event number, never its content),
+    /// for the diagnostics log: a call that never rings leaves no other trace.
+    Push(String),
 }
 
 enum RingCommand {
@@ -559,12 +562,28 @@ impl CallEngine {
     fn handle_push(&self, callback: TrouterCallback) {
         self.inner.replier.reply(callback.request_id, 200, "");
         if !self.inner.config.ringable {
+            self.inner.emit(EngineEvent::Push(
+                "push ignored: calls do not ring here".into(),
+            ));
             return;
         }
-        let Ok(PushEvent::IncomingCall(notification)) = decode_push(&callback.body) else {
-            return;
+        let notification = match decode_push(&callback.body) {
+            Ok(PushEvent::IncomingCall(notification)) => *notification,
+            Ok(PushEvent::Other(evt)) => {
+                self.inner
+                    .emit(EngineEvent::Push(format!("push evt {evt} not a call")));
+                return;
+            }
+            Err(error) => {
+                self.inner
+                    .emit(EngineEvent::Push(format!("push not read: {error}")));
+                return;
+            }
         };
-        let notification = *notification;
+        self.inner.emit(EngineEvent::Push(format!(
+            "push call from a {} caller",
+            caller_kind(&notification.caller.mri)
+        )));
         if self.inner.already_seen(&notification) {
             return;
         }
@@ -576,6 +595,16 @@ impl CallEngine {
             .expect("rings lock")
             .insert(ring_id, commands);
         tokio::spawn(ring_task(self.clone(), notification, ring_id, receiver));
+    }
+}
+
+/// The kind of caller an address names, without the address itself.
+fn caller_kind(mri: &str) -> &'static str {
+    match mri.split(':').next() {
+        Some("8") => "person",
+        Some("4") => "phone",
+        Some("28") => "bot",
+        _ => "other",
     }
 }
 

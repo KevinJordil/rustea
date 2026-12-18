@@ -10,6 +10,8 @@ use crate::hold::offer_sends_video;
 
 pub const EVT_TEAMS_CALL: i64 = 107;
 pub const EVT_GROUP_VIDEO_CALL: i64 = 109;
+/// A call from a phone line: seen on a real account when a mobile called its Teams number.
+pub const EVT_PHONE_CALL: i64 = 111;
 const MAX_INFLATED_BYTES: u64 = 8 * 1024 * 1024;
 const VIDEO_MODALITY: &str = "Video";
 
@@ -53,7 +55,7 @@ pub fn decode_push(body: &str) -> Result<PushEvent> {
     let evt = push["evt"]
         .as_i64()
         .ok_or_else(|| Error::Callback("push without evt".into()))?;
-    if evt != EVT_TEAMS_CALL && evt != EVT_GROUP_VIDEO_CALL {
+    if ![EVT_TEAMS_CALL, EVT_GROUP_VIDEO_CALL, EVT_PHONE_CALL].contains(&evt) {
         return Ok(PushEvent::Other(evt));
     }
     let payload = payload_of(&push)?;
@@ -121,6 +123,23 @@ impl Caller {
     }
 }
 
+/// The field names of a payload and of its call notification, never their values, so the
+/// diagnostics log can tell an unknown shape apart without holding anyone's data.
+fn shape(payload: &Value) -> String {
+    let keys = |value: &Value| {
+        value
+            .as_object()
+            .map(|object| object.keys().cloned().collect::<Vec<_>>().join(","))
+            .unwrap_or_default()
+    };
+    format!(
+        "payload: {}; callNotification: {}; links: {}",
+        keys(payload),
+        keys(&payload["callNotification"]),
+        keys(&payload["callNotification"]["links"])
+    )
+}
+
 fn text_of(value: &Value) -> Option<String> {
     value
         .as_str()
@@ -130,8 +149,12 @@ fn text_of(value: &Value) -> Option<String> {
 
 fn notification_from(payload: &Value, evt: i64) -> Result<CallNotification> {
     let notification = &payload["callNotification"];
-    let caller_mri = text_of(&notification["from"]["id"])
-        .ok_or_else(|| Error::Callback("call notification without caller".into()))?;
+    let caller_mri = text_of(&notification["from"]["id"]).ok_or_else(|| {
+        Error::Callback(format!(
+            "call notification without caller ({})",
+            shape(payload)
+        ))
+    })?;
     let links: BTreeMap<String, String> = notification["links"]
         .as_object()
         .map(|links| {
@@ -141,9 +164,12 @@ fn notification_from(payload: &Value, evt: i64) -> Result<CallNotification> {
                 .collect()
         })
         .unwrap_or_default();
-    let attach = links
-        .get("attach")
-        .ok_or_else(|| Error::Callback("call notification without attach link".into()))?;
+    let attach = links.get("attach").ok_or_else(|| {
+        Error::Callback(format!(
+            "call notification without attach link ({})",
+            shape(payload)
+        ))
+    })?;
     let participant_id = text_of(&payload["debugContent"]["participantId"])
         .or_else(|| text_of(&notification["to"]["participantId"]))
         .unwrap_or_default();
@@ -216,6 +242,29 @@ mod tests {
             PushEvent::IncomingCall(notification) => *notification,
             other => panic!("not a call: {other:?}"),
         }
+    }
+
+    #[test]
+    fn a_phone_call_push_rings_like_a_teams_call() {
+        let mut phone = payload();
+        phone["callNotification"]["from"] = json!({"id": "4:+41791234567"});
+        let body = json!({"evt": EVT_PHONE_CALL, "gp": base64_of(phone.to_string().as_bytes())})
+            .to_string();
+        let notification = incoming(&body);
+        assert_eq!(notification.caller.mri, "4:+41791234567");
+        assert!(!notification.video);
+    }
+
+    #[test]
+    fn an_unreadable_call_names_its_fields_not_their_values() {
+        let mut broken = payload();
+        broken["callNotification"]["from"] = json!({});
+        let Err(Error::Callback(message)) = decode_push(&gp_body(&broken)) else {
+            panic!("a call without caller decodes");
+        };
+        assert!(message.contains("callNotification: "));
+        assert!(message.contains("from"));
+        assert!(!message.contains("cc.skype.com"));
     }
 
     #[test]
