@@ -1,46 +1,54 @@
 <div align="center">
 
-<img src="crates/app/assets/icon/teams-fast-256.png" alt="Rusty Teams logo" width="112">
+<img src="crates/app/assets/icon/teams-fast-256.png" alt="Rusty Teams KJ logo" width="112">
 
-# Rusty Teams
+# Rusty Teams KJ
 
-**A native Microsoft Teams client, written in Rust. Runs on Windows, Linux and macOS. Just sign in.**
+**A native Microsoft Teams client in Rust that looks and behaves even more like Teams, with phone calls. A fork of [Rusty Teams](https://github.com/danieldaeschle/rusty-teams).**
 
 [![Rust](https://img.shields.io/badge/Rust-2024-dea584?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![GPUI](https://img.shields.io/badge/UI-GPUI-c4642d)](https://www.gpui.rs/)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-3b3b3b)](#platforms)
+[![Platform](https://img.shields.io/badge/packages-Debian%20%7C%20Ubuntu%20%7C%20Arch-3b3b3b)](#install)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea043)](LICENSE)
-[![Discord](https://img.shields.io/badge/chat-Discord-5865f2?logo=discord&logoColor=white)](https://discord.gg/SPQQp3DCH)
+[![Latest release](https://img.shields.io/github/v/release/KevinJordil/rusty-teams?include_prereleases&label=release)](https://github.com/KevinJordil/rusty-teams/releases)
+[![Fork of Rusty Teams](https://img.shields.io/badge/fork%20of-danieldaeschle%2Frusty--teams-555)](https://github.com/danieldaeschle/rusty-teams)
 
-[Install](#install) · [Features](#features) · [How it works](#how-it-works) · [Roadmap](ROADMAP.md) · [Discord](https://discord.gg/SPQQp3DCH)
-
-<a href="https://youtu.be/TbThfI_MqEI"><img src="site/assets/img/promo-youtube.jpg" alt="Rusty Teams product tour on YouTube" width="800"></a>
+[What this fork adds](#what-this-fork-adds) · [Install](#install) · [Features](#features) · [How it works](#how-it-works) · [Releases](https://github.com/KevinJordil/rusty-teams/releases) · [Original project](https://github.com/danieldaeschle/rusty-teams)
 
 </div>
 
 > [!NOTE]
 > Unofficial, not affiliated with Microsoft. It uses the same web APIs as the Teams web app, which can change at any time.
 
+## What this fork adds
+
+Rusty Teams KJ is [KevinJordil](https://github.com/KevinJordil)'s fork of [Rusty Teams](https://github.com/danieldaeschle/rusty-teams), the native Teams client created by Daniel Däschle and its contributors. It builds on their work, follows the original `main`, and adds changes on top:
+
+| Area | What changes |
+|---|---|
+| Look | The Teams font and spacing, Fluent icons, the Teams message box and hover bar, sharp emoji, message and chat list widths as in Teams |
+| Messages | Reactions under the bubble and read receipts as Teams shows them, also in group chats |
+| Phone calls | Calls to your Teams number ring and can be answered; the Calls page has a dial pad to call phone numbers |
+| Chats | Guests and people from other organisations are counted in the member list and show their addresses |
+| Packages | A `.deb` and an Arch package with every release |
+
+Releases are tagged `v<version>+kj.<n>`, for example `v0.10.1+kj.2`: the version of Rusty Teams they build on, then the fork's own number.
+
 ## Install
 
+Download the packages from [the Releases page of this fork](https://github.com/KevinJordil/rusty-teams/releases).
+
 ```sh
-# Linux and macOS (recommended)
-curl -fsSL https://rusty-teams.app/install.sh | sh
+# Debian and Ubuntu
+sudo apt install ./rusty-teams-0.10.1+kj.2-linux-x86_64.deb
 
-# macOS with Homebrew
-brew tap danieldaeschle/rusty-teams https://github.com/danieldaeschle/rusty-teams
-brew install --cask danieldaeschle/rusty-teams/rusty-teams
-
-# Nightly build of main
-curl -fsSL https://rusty-teams.app/install.sh | sh -s -- --nightly
+# Arch Linux
+sudo pacman -U rusty-teams-0.10.1.kj2-linux-x86_64.pkg.tar.zst
 ```
 
-On Windows, run the installer from [Releases](https://github.com/danieldaeschle/rusty-teams/releases). Then sign in with your work account: nothing to register, so it works in company tenants too.
+Then sign in with your work account: nothing to register, so it works in company tenants too. The packages install the same `rusty-teams` app as the original, so they replace it and keep its settings.
 
-> [!NOTE]
-> The macOS app is not notarized yet ([#876](https://github.com/danieldaeschle/rusty-teams/issues/876)), so macOS blocks the first start. Allow it under System Settings > Privacy & Security > Open Anyway.
-
-A nightly updates to newer nightlies and then to the next release. Homebrew installs update with `brew upgrade`.
+This fork publishes Linux packages only. For Windows, macOS, the install script and Homebrew, use [the original Rusty Teams](https://github.com/danieldaeschle/rusty-teams#install).
 
 ## Features
 
@@ -274,16 +282,16 @@ Building a macOS `.app` requires the Xcode Command Line Tools and [rustup](https
 
 ## Contributors
 
-Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) maps each area to its files.
+Rusty Teams KJ exists thanks to the original project. Issues and changes for this fork go to [its issues](https://github.com/KevinJordil/rusty-teams/issues); everything else belongs upstream, starting with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) maps each area to its files.
 
-### Maintainers
+### Maintainers of the original Rusty Teams
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/assets/img/maintainers-dark.svg">
   <img src="site/assets/img/maintainers-light.svg" width="400" alt="Maintainers: Daniel Däschle (creator, maintainer) and Joe Mild (maintainer)">
 </picture>
 
-### Everyone who contributed
+### Everyone who contributed to Rusty Teams
 
 <a href="https://github.com/danieldaeschle/rusty-teams/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=danieldaeschle/rusty-teams" alt="Contributors to Rusty Teams">
@@ -293,7 +301,7 @@ Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.
 
 [MIT](LICENSE)
 
-## Star History
+## Star History of Rusty Teams
 
 <a href="https://www.star-history.com/?repos=danieldaeschle%2Frusty-teams&type=date&legend=bottom-right">
  <picture>
