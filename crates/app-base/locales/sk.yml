@@ -1909,7 +1909,7 @@ fun_picker:
     food: Jedlo a nápoje
     travel: Cestovanie a miesta
     activities: Aktivity
-    objects: Objekty
+    objects: Predmety
     symbols: Symboly
     flags: Vlajky
   search_emoji: Hľadať emoji
