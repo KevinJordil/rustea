@@ -177,7 +177,7 @@ mod tests {
     #[test]
     fn reset_always_returns_to_the_default_size() {
         assert_eq!(WindowZoom::Reset.next(2.5), 1.);
-        assert_eq!(WindowZoom::In.next(1.), 1.1);
+        assert_eq!(WindowZoom::In.next(1.), 1.05);
         assert_eq!(WindowZoom::Out.next(1.), 0.9);
     }
 }
