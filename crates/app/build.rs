@@ -29,6 +29,13 @@ fn main() {
     ])
     .unwrap_or_else(|| chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string());
     println!("cargo:rustc-env=TEAMS_BUILD_VERSION={commit}-{timestamp}");
+    // The packaging scripts name the package version (e.g. 0.10.1+kj.2); About shows it.
+    println!("cargo:rerun-if-env-changed=RUSTY_TEAMS_VERSION");
+    let shown_version = std::env::var("RUSTY_TEAMS_VERSION")
+        .ok()
+        .filter(|version| !version.trim().is_empty())
+        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned());
+    println!("cargo:rustc-env=TEAMS_SHOWN_VERSION={shown_version}");
     println!("cargo:rerun-if-env-changed=GITHUB_REF_NAME");
     println!("cargo:rerun-if-env-changed=GITHUB_REF_TYPE");
     println!("cargo:rerun-if-env-changed=TEAMS_RELEASE_PUBLIC_KEY");
