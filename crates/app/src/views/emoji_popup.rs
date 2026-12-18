@@ -55,10 +55,10 @@ impl EmojiPopup {
             // A new page of custom matches can push the user's choice past the limit.
             let target = index.min(LIMIT - 1);
             matches.swap(index, target);
-            scroll.scroll_to_item(target);
             target
         });
         matches.truncate(LIMIT);
+        reveal(&scroll, highlighted, matches.len());
         EmojiPopup {
             range,
             query,
@@ -75,13 +75,37 @@ impl EmojiPopup {
         if count > 0 {
             self.navigated = true;
             self.highlighted = (self.highlighted as isize + delta).rem_euclid(count) as usize;
-            self.scroll.scroll_to_item(self.highlighted);
+            reveal(&self.scroll, self.highlighted, self.matches.len());
         }
     }
 
     pub fn selected(&self) -> Option<&Suggestion> {
         self.matches.get(self.highlighted)
     }
+}
+
+/// Scrolls the rows so row `index` is in view, moving as little as Teams does. The rows sit in
+/// the scroll wrapper's one content child, so `scroll_to_item` cannot reach them; their height
+/// is fixed, so the offset is computed here.
+fn reveal(scroll: &ScrollHandle, index: usize, count: usize) {
+    let offset = scroll.offset();
+    let (top, _) = row_window(index, count, -f32::from(offset.y));
+    scroll.set_offset(point(offset.x, px(-top)));
+}
+
+/// The scroll top that shows row `index` given the current top, and the viewport height.
+fn row_window(index: usize, count: usize, current_top: f32) -> (f32, f32) {
+    let viewport = ROW_HEIGHT * count.min(VISIBLE_ROWS) as f32;
+    let row_top = ROW_HEIGHT * index as f32;
+    let row_bottom = row_top + ROW_HEIGHT;
+    let top = if row_top < current_top {
+        row_top
+    } else if row_bottom > current_top + viewport {
+        row_bottom - viewport
+    } else {
+        current_top
+    };
+    (top.max(0.), viewport)
 }
 
 fn highlighted_text(text: String, highlight: Range<usize>, size: f32, color: Hsla) -> Div {
@@ -296,5 +320,34 @@ pub fn render(
             .mb(px(6.))
             .child(panel)
             .into_any_element(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ROW_HEIGHT, VISIBLE_ROWS, row_window};
+
+    #[test]
+    fn moving_down_past_the_last_visible_row_scrolls_one_row() {
+        let (top, viewport) = row_window(VISIBLE_ROWS, 20, 0.);
+        assert_eq!(viewport, ROW_HEIGHT * VISIBLE_ROWS as f32);
+        assert_eq!(top, ROW_HEIGHT);
+    }
+
+    #[test]
+    fn a_visible_row_does_not_scroll() {
+        assert_eq!(row_window(3, 20, 0.).0, 0.);
+        assert_eq!(row_window(5, 20, ROW_HEIGHT * 2.).0, ROW_HEIGHT * 2.);
+    }
+
+    #[test]
+    fn moving_up_above_the_view_and_wrapping_to_the_top_scroll_back() {
+        assert_eq!(row_window(2, 20, ROW_HEIGHT * 5.).0, ROW_HEIGHT * 2.);
+        assert_eq!(row_window(0, 20, ROW_HEIGHT * 13.).0, 0.);
+    }
+
+    #[test]
+    fn wrapping_to_the_last_row_shows_the_end_of_the_list() {
+        assert_eq!(row_window(19, 20, 0.).0, ROW_HEIGHT * 13.);
     }
 }

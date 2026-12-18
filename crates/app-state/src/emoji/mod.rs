@@ -104,7 +104,8 @@ fn index(language: &str) -> &'static [Emoji] {
         ),
     };
     parsed.get_or_init(|| {
-        data.lines()
+        let mut emoji: Vec<Emoji> = data
+            .lines()
             .filter_map(|line| {
                 let mut fields = line.split('\t');
                 let glyph = fields.next()?;
@@ -121,8 +122,37 @@ fn index(language: &str) -> &'static [Emoji] {
                     aliases,
                 })
             })
-            .collect()
+            .collect();
+        add_teams_names(&mut emoji);
+        emoji
     })
+}
+
+/// Teams names its emoji (`:holidayspirit:`, `:party:`, `:laugh:`) besides the Unicode names,
+/// and its `:` list finds them. Each Teams name becomes one more code of its emoji, after the
+/// Unicode ones, so the picker keeps its entries and names.
+fn add_teams_names(emoji: &mut [Emoji]) {
+    let teams = include_str!("../../../app/assets/emoticons.tsv");
+    let bare = |glyph: &str| glyph.replace('\u{fe0f}', "");
+    for line in teams.lines() {
+        let mut fields = line.split('\t');
+        let (Some(code), Some(glyph)) = (fields.next(), fields.next()) else {
+            continue;
+        };
+        // `1f603_grinningfacewithbigeyes` names a Unicode emoji Teams also lists by name.
+        let numbered = code
+            .split_once('_')
+            .is_some_and(|(prefix, _)| prefix.chars().all(|c| c.is_ascii_hexdigit()));
+        if numbered || code.is_empty() || glyph.is_empty() {
+            continue;
+        }
+        let wanted = bare(glyph);
+        if let Some(entry) = emoji.iter_mut().find(|entry| bare(entry.glyph) == wanted)
+            && !entry.codes.contains(&code)
+        {
+            entry.codes.push(code);
+        }
+    }
 }
 
 fn tier(candidate: &str, query: &str, separator: char) -> Option<(Tier, usize)> {
@@ -316,6 +346,20 @@ pub fn lookup(code: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::{CATEGORIES, Recent, categories_in, index, lookup, search, search_in};
+
+    #[test]
+    fn teams_names_find_their_emoji() {
+        let found = search_in("en", "holidayspirit", &[], 5);
+        assert_eq!(found[0].glyph, "\u{1f973}");
+        assert_eq!(found[0].code, "holidayspirit");
+        assert_eq!(lookup("holidayspirit"), Some("\u{1f973}"));
+        assert_eq!(lookup("inlove"), lookup("smiling_face_with_hearts"));
+        let party = index("en")
+            .iter()
+            .find(|emoji| emoji.glyph == "\u{1f973}")
+            .unwrap();
+        assert_eq!(party.display_code(), "partying_face");
+    }
 
     #[test]
     fn every_emoji_lands_in_one_category_in_emoji_order() {
