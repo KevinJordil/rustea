@@ -476,6 +476,7 @@ calls:
     title: Chamadas
     history: Histórico
     speed_dial: Discagem rápida
+    dial_placeholder: "Digite um nome ou número"
     speed_dial_empty: Adicione pessoas à discagem rápida para acesso rápido.
     speed_dial_add: Adicionar à discagem rápida
     pick_one: Escolha uma pessoa para ligar
@@ -502,6 +503,7 @@ calls:
     audio_off_meeting: O áudio está desativado para esta reunião
     no_camera: Nenhuma câmera encontrada
     sharing_when_connected: O compartilhamento começa quando a chamada estiver conectada
+    no_share_sources: Não há telas ou janelas disponíveis para compartilhar
     no_windows: Nenhuma janela encontrada
     lobby_waiting: Aguardando na sala de espera...
     include_computer_sound: Incluir som do computador

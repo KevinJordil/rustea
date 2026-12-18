@@ -463,6 +463,7 @@ calls:
     title: Gesprekken
     history: Geschiedenis
     speed_dial: Snelkiezen
+    dial_placeholder: "Typ een naam of nummer"
     speed_dial_empty: Voeg personen toe aan snelkiezen voor snelle toegang.
     speed_dial_add: Toevoegen aan snelkiezen
     pick_one: Kies één persoon om te bellen
@@ -489,6 +490,7 @@ calls:
     audio_off_meeting: Audio staat uit voor deze vergadering
     no_camera: Geen camera gevonden
     sharing_when_connected: Delen begint zodra het gesprek is verbonden
+    no_share_sources: Geen schermen of vensters beschikbaar om te delen
     no_windows: Geen vensters gevonden
     lobby_waiting: Wachten in de lobby...
     include_computer_sound: Computergeluid opnemen
