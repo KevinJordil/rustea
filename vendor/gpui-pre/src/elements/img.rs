@@ -194,6 +194,7 @@ pub struct Img {
     source: ImageSource,
     style: ImageStyle,
     image_cache: Option<AnyImageCache>,
+    paused: bool,
 }
 
 /// Create a new image element.
@@ -204,10 +205,18 @@ pub fn img(source: impl Into<ImageSource>) -> Img {
         source: source.into(),
         style: ImageStyle::default(),
         image_cache: None,
+        paused: false,
     }
 }
 
 impl Img {
+    /// Freezes a multi-frame image on its current frame while `paused` is true.
+    #[inline]
+    pub fn paused(mut self, paused: bool) -> Self {
+        self.paused = paused;
+        self
+    }
+
     /// A list of all format extensions currently supported by this img element
     pub fn extensions() -> &'static [&'static str] {
         // This is the list in [image::ImageFormat::from_extension] + `svg`
@@ -318,7 +327,7 @@ impl Element for Img {
 
                             if let Some(state) = &mut state {
                                 state.frame_index = state.frame_index.min(max_frame_index);
-                                if frame_count > 1 && !cx.reduce_motion() {
+                                if frame_count > 1 && !cx.reduce_motion() && !self.paused {
                                     if window.is_window_active() {
                                         let current_time = Instant::now();
                                         if let Some(last_frame_time) = state.last_frame_time {
@@ -383,6 +392,7 @@ impl Element for Img {
                                 && data.frame_count() > 1
                                 && window.is_window_active()
                                 && !cx.reduce_motion()
+                                && !self.paused
                             {
                                 window.request_animation_frame();
                             }
@@ -818,7 +828,10 @@ impl From<image::ImageError> for ImageCacheError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ParentElement as _, TestAppContext, canvas, div, point, px, size};
+    use crate::{
+        AppContext as _, Context, ParentElement as _, Render, TestAppContext, canvas, div, point,
+        px, size,
+    };
     use image::{Frame, ImageBuffer, Rgba};
 
     const TEST_IMG_ID: &str = "test-img";
@@ -975,6 +988,89 @@ mod tests {
             )
         });
         assert_eq!(corner_radius, Some(expected_corner_radius));
+    }
+
+    type Seen = std::rc::Rc<std::cell::Cell<(usize, bool)>>;
+
+    /// Records the `frame_index` and whether the frame clock runs, as of the sibling `img`'s paint.
+    fn record_frame_state(seen: &Seen) -> impl IntoElement + use<> {
+        let seen = seen.clone();
+        canvas(
+            |_, _, _| (),
+            move |_, _, window, _| {
+                window.with_global_id(TEST_IMG_ID.into(), |id, window| {
+                    window.with_element_state::<ImgState, _>(id, |state, _| {
+                        let state = state.expect("img state should be initialized");
+                        seen.set((state.frame_index, state.last_frame_time.is_some()));
+                        ((), state)
+                    });
+                });
+            },
+        )
+    }
+
+    /// A view around the `img`: animating needs a rendering view to ask for the next frame.
+    struct Probe {
+        image: Arc<RenderImage>,
+        paused: bool,
+        seed: Option<usize>,
+        seen: Seen,
+    }
+
+    impl Render for Probe {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .child(
+                    img(ImageSource::Render(self.image.clone()))
+                        .paused(self.paused)
+                        .id(TEST_IMG_ID),
+                )
+                .children(self.seed.map(seed_frame_index))
+                .child(record_frame_state(&self.seen))
+        }
+    }
+
+    #[gpui::test]
+    fn paused_image_keeps_its_frame_and_stops_the_clock(cx: &mut TestAppContext) {
+        let window = cx.add_empty_window();
+        // The frame clock only runs in an active window.
+        let handle = window.windows()[0];
+        window
+            .test_window(handle)
+            .simulate_active_status_change(true);
+        let seen = Seen::default();
+        let probe = window.update(|_, cx| {
+            cx.new(|_| Probe {
+                image: test_image(5),
+                paused: false,
+                seed: None,
+                seen: seen.clone(),
+            })
+        });
+        let mut draw = |paused: bool, seed: Option<usize>| {
+            window.update(|_, cx| {
+                probe.update(cx, |probe, _| {
+                    probe.paused = paused;
+                    probe.seed = seed;
+                })
+            });
+            window.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), |_, _| {
+                probe.clone().into_any_element()
+            });
+            seen.get()
+        };
+        draw(false, None);
+        draw(false, Some(3));
+        // Playing: the frame clock runs and the frame moves on (test frames have no delay).
+        let (playing_frame, clock) = draw(false, None);
+        assert!(clock);
+        assert_ne!(playing_frame, 3);
+        // Paused: same frame however often it is drawn, and no clock, so resuming does not jump ahead.
+        assert_eq!(draw(true, None), (playing_frame, false));
+        assert_eq!(draw(true, None), (playing_frame, false));
+        assert_eq!(draw(true, None), (playing_frame, false));
+        let (_, clock) = draw(false, None);
+        assert!(clock);
     }
 
     #[gpui::test]

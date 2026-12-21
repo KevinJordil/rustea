@@ -1,6 +1,8 @@
 use crate::i18n::tr;
 use crate::views::image_memory::{bounded, preview};
+use std::collections::HashSet;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::{h_flex, tooltip::Tooltip, v_flex};
@@ -32,6 +34,8 @@ const SAVE_PROGRESS_HEIGHT: f32 = 2.;
 const FILE_PREVIEW_HEIGHT: f32 = FILE_CARD_WIDTH * 9. / 16.;
 const PORTRAIT_PAGE_RATIO: f32 = 1.414;
 const PLAY_BUTTON_SIZE: f32 = 40.;
+const GIF_BUTTON_SIZE: f32 = 30.;
+const GIF_BUTTON_MARGIN: f32 = 8.;
 const LOCAL_IMAGE_PREFIX: &str = "../hostedContents/";
 const LOCAL_IMAGE_SUFFIX: &str = "/$value";
 
@@ -105,12 +109,107 @@ fn sent_preview<'a>(
     sent_previews.get(uploaded_before)
 }
 
-fn local_image(image: &LocalImage, id: ElementId) -> Stateful<Img> {
-    img(bounded(image.image.clone()))
-        .id(id)
-        .size_full()
-        .rounded(px(IMAGE_RADIUS))
-        .object_fit(ObjectFit::Cover)
+/// The animated images the user paused. In memory only: a restart plays them again.
+#[derive(Default)]
+struct PausedGifs(HashSet<ElementId>);
+
+impl Global for PausedGifs {}
+
+impl PausedGifs {
+    /// Flips `id` and returns whether it is paused afterwards.
+    fn toggle(&mut self, id: &ElementId) -> bool {
+        if self.0.remove(id) {
+            return false;
+        }
+        self.0.insert(id.clone());
+        true
+    }
+}
+
+fn is_gif_name(name: &str) -> bool {
+    let path = name.split(['?', '#']).next().unwrap_or(name);
+    path.len() >= 4 && path.as_bytes()[path.len() - 4..].eq_ignore_ascii_case(b".gif")
+}
+
+/// A message picture. An animated one shows a pause/play button on hover (always while paused).
+#[derive(IntoElement)]
+struct MessageImage {
+    source: ImageSource,
+    id: ElementId,
+    animated: bool,
+}
+
+impl RenderOnce for MessageImage {
+    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let paused = self.animated
+            && cx
+                .try_global::<PausedGifs>()
+                .is_some_and(|paused| paused.0.contains(&self.id));
+        let picture = img(self.source)
+            .paused(paused)
+            .id(self.id.clone())
+            .size_full()
+            .rounded(px(IMAGE_RADIUS))
+            .object_fit(ObjectFit::Cover);
+        // With reduced motion the GIF stays still, so there is nothing to pause.
+        if !self.animated || cx.reduce_motion() {
+            return picture.into_any_element();
+        }
+        let group = SharedString::from(format!("{:?}-gif", self.id));
+        let id = self.id;
+        div()
+            .size_full()
+            .relative()
+            .group(group.clone())
+            .child(picture)
+            .child(
+                div()
+                    .id(ElementId::NamedChild(Arc::new(id.clone()), "pause".into()))
+                    .absolute()
+                    .top(px(GIF_BUTTON_MARGIN))
+                    .left(px(GIF_BUTTON_MARGIN))
+                    .size(px(GIF_BUTTON_SIZE))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_full()
+                    .bg(hsla(0., 0., 0., 0.6))
+                    .cursor_pointer()
+                    .hover(|button| button.bg(hsla(0., 0., 0., 0.8)))
+                    .when(!paused, |button| {
+                        button
+                            .invisible()
+                            .group_hover(group, |button| button.visible())
+                    })
+                    .tooltip(move |window, cx| {
+                        let label = if paused {
+                            tr("attachments.play_gif")
+                        } else {
+                            tr("attachments.pause_gif")
+                        };
+                        Tooltip::new(label).build(window, cx)
+                    })
+                    .on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        cx.default_global::<PausedGifs>().toggle(&id);
+                        window.refresh();
+                    })
+                    .child(symbol(
+                        if paused { "play_arrow" } else { "pause" },
+                        20.,
+                        gpui_kit::white(),
+                    )),
+            )
+            .into_any_element()
+    }
+}
+
+fn local_image(image: &LocalImage, id: ElementId) -> MessageImage {
+    MessageImage {
+        source: bounded(image.image.clone()),
+        id,
+        animated: image.image.format == ImageFormat::Gif,
+    }
 }
 
 fn image_view(
@@ -176,13 +275,11 @@ fn image_view(
                     .child(local_image(sent, format!("{image_id}-sent").into())),
             )
         })
-        .child(
-            img(preview(entry.path.clone()))
-                .id(image_id)
-                .size_full()
-                .rounded(px(IMAGE_RADIUS))
-                .object_fit(ObjectFit::Cover),
-        )
+        .child(MessageImage {
+            source: preview(entry.path.clone()),
+            id: image_id,
+            animated: is_gif_name(&image.url) || is_gif_name(&entry.path.to_string_lossy()),
+        })
         .when(clip, |frame| frame.child(play_badge()))
         .on_click({
             let path = path.clone();
@@ -646,8 +743,8 @@ pub fn attachments_view(
 #[cfg(test)]
 mod tests {
     use super::{
-        IMAGE_FALLBACK, Placement, file_subtitle, fit_image, fit_image_within, local_image_index,
-        placement, placements, sent_preview,
+        IMAGE_FALLBACK, PausedGifs, Placement, file_subtitle, fit_image, fit_image_within,
+        is_gif_name, local_image_index, placement, placements, sent_preview,
     };
     use crate::render::{Block, TableCell};
     use crate::rows::LocalImage;
@@ -665,6 +762,29 @@ mod tests {
 
     fn image_block(url: &str) -> Block {
         Block::Image { url: url.into() }
+    }
+
+    #[test]
+    fn gif_names_ignore_case_and_query() {
+        assert!(is_gif_name(
+            "https://media.giphy.com/media/x/giphy.gif?cid=1#a"
+        ));
+        assert!(is_gif_name("/cache/Party.GIF"));
+        assert!(!is_gif_name("/cache/photo.png"));
+        assert!(!is_gif_name("gif"));
+    }
+
+    #[test]
+    fn pausing_toggles_per_image() {
+        let (first, second) = (
+            gpui_kit::ElementId::from("a-image"),
+            gpui_kit::ElementId::from("b-image"),
+        );
+        let mut paused = PausedGifs::default();
+        assert!(paused.toggle(&first));
+        assert!(!paused.0.contains(&second));
+        assert!(!paused.toggle(&first));
+        assert!(paused.0.is_empty());
     }
 
     #[test]

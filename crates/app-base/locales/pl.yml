@@ -2355,6 +2355,8 @@ attachments:
   limit_many: "Najwyżej %{max} załączników na wiadomość. Nie dodano plików: %{dropped}."
   limit_one: "Najwyżej %{max} załączników na wiadomość. Nie dodano 1 pliku."
   loading_image: "Wczytywanie obrazu"
+  pause_gif: "Wstrzymaj"
+  play_gif: "Odtwórz"
   not_shared: "Twoja organizacja nie pozwala udostępniać plików w tym czacie. Inne osoby mogą być zmuszone poprosić o dostęp."
   files_external: "Nie można wysyłać plików na czatach z osobami spoza Twojej organizacji."
   read_failed: "Nie udało się odczytać: %{name}."

@@ -2355,6 +2355,8 @@ attachments:
   limit_many: İleti başına en fazla %{max} ek. %{dropped} dosya eklenmedi.
   limit_one: İleti başına en fazla %{max} ek. 1 dosya eklenmedi.
   loading_image: Resim yükleniyor
+  pause_gif: "Duraklat"
+  play_gif: "Oynat"
   not_shared: Kuruluşunuz bu sohbetle paylaşıma izin vermiyor. Kişilerin erişim istemesi gerekebilir.
   files_external: Kuruluşunuzun dışındaki kişilerle yapılan sohbetlerde dosya gönderilemez.
   read_failed: "%{name} okunamadı."
