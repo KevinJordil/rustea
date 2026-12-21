@@ -336,6 +336,9 @@ fn discover_from_region_gtms(gtms: &Value) -> Option<DiscoveredFields> {
     .into_iter()
     .filter_map(str_field)
     .find_map(|raw| clean_service_url(raw, &CHATSVC_SERVICE_HOSTS))
+    // Some tenants list the middle tier (`/api/mt/<region>`) as their teams and channels
+    // service; only a CSA path can stand for the folder service, the rest is inferred below.
+    .filter(|url| url.to_ascii_lowercase().contains("/api/csa/"))
     .map(|url| strip_suffix_ci(&url, "/api/v1/teams"))
     .map(|url| strip_suffix_ci(&url, "/api/v1"));
 
@@ -662,6 +665,22 @@ mod tests {
         let endpoints = from_region_gtms(&gtms).unwrap();
         assert_eq!(endpoints.csa, "https://teams.cloud.microsoft/api/csa/gcc");
         assert_eq!(endpoints.ams, "https://api.ams.gcc.teams.microsoft.com");
+    }
+
+    #[test]
+    fn a_middle_tier_teams_and_channels_service_does_not_become_the_csa() {
+        let gtms = json!({
+            "chatServiceAggregator": "https://chatsvcagg.teams.microsoft.com",
+            "teamsAndChannelsService": "https://teams.cloud.microsoft/api/mt/emea",
+            "middleTier": "https://teams.cloud.microsoft/api/mt/emea",
+            "chatService": "https://emea.ng.msg.teams.microsoft.com"
+        });
+        let endpoints = from_region_gtms(&gtms).unwrap();
+        assert_eq!(endpoints.csa, "https://teams.cloud.microsoft/api/csa/emea");
+        assert_eq!(
+            endpoints.middle_tier,
+            "https://teams.cloud.microsoft/api/mt/emea"
+        );
     }
 
     #[test]
