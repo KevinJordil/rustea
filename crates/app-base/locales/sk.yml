@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "V osobnom Teams Free zatiaľ nie je dostupné: sťahovanie z knižnice súborov nie je podporované"
   personal_link_download_unavailable: "V osobnom Teams Free zatiaľ nie je dostupné: tento odkaz na súbor nemožno stiahnuť"
 settings:
+  orgs:
+    always_shown: "Vždy zobrazená"
+    open_now: "Momentálne otvorená. Ak ju chcete skryť, prepnite sa na inú organizáciu."
+    leave_title: "Opustiť %{org}?"
+    leave_body: "Opustením sa odstráni váš prístup hosťa do %{org} v Microsofte a z aplikácie to nemožno vrátiť späť. Organizácia sa tu skryje a stránka Microsoftu sa otvorí v prehliadači na dokončenie."
+    leave_confirm: "Opustiť a otvoriť Microsoft"
   search:
     no_results: Nenašli sa žiadne nastavenia
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: diagnostics.log a výpisy hovorov
   caption:
     system: SYSTÉM
+    organizations: "ORGANIZÁCIE"
     browser: PREHLIADAČ
     compose_box: POLE SPRÁVY
     translation: PREKLAD

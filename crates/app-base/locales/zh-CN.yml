@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "Teams 免费版个人帐户暂不支持从文件库下载。"
   personal_link_download_unavailable: "Teams 免费版个人帐户暂不支持下载此文件链接。"
 settings:
+  orgs:
+    always_shown: "始终显示"
+    open_now: "当前已打开。切换到其他组织后才能关闭。"
+    leave_title: "退出 %{org}？"
+    leave_body: "退出会在 Microsoft 删除你对 %{org} 的来宾访问权限，且无法在应用中撤销。该组织将在此处隐藏，并会在浏览器中打开 Microsoft 页面以完成操作。"
+    leave_confirm: "退出并打开 Microsoft"
   search:
     no_results: 未找到相关设置
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: diagnostics.log 和通话转储文件
   caption:
     system: 系统
+    organizations: "组织"
     browser: 浏览器
     compose_box: 撰写框
     translation: 翻译

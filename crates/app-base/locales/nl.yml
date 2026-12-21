@@ -34,6 +34,12 @@ notice:
   refused_org_no_sign_in: "%{name} vraagt een aanmelding die Rustea hier nog niet kan tonen, daarom is je thuisorganisatie geopend"
   refused_org: "Aanmelden bij %{name} is niet afgerond, daarom is je thuisorganisatie geopend. Schakel opnieuw naar %{name} om het nog eens te proberen."
 settings:
+  orgs:
+    always_shown: "Altijd zichtbaar"
+    open_now: "Nu geopend. Schakel naar een andere organisatie om haar uit te zetten."
+    leave_title: "%{org} verlaten?"
+    leave_body: "Als je vertrekt, vervalt je gasttoegang tot %{org} bij Microsoft en dat kun je niet ongedaan maken vanuit de app. De organisatie wordt hier verborgen en de pagina van Microsoft opent in je browser om het af te ronden."
+    leave_confirm: "Verlaten en Microsoft openen"
   search:
     no_results: Geen instellingen gevonden
   nav:
@@ -87,6 +93,7 @@ settings:
     open_logs_detail: diagnostics.log en gespreksdumps
   caption:
     system: SYSTEEM
+    organizations: "ORGANISATIES"
     browser: BROWSER
     compose_box: OPSTELVAK
     translation: VERTALING

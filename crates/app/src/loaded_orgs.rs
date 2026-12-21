@@ -178,6 +178,15 @@ impl LoadedOrgs {
                     });
                 }
             }
+            AppEvent::Org(OrgRequest::HiddenChanged) => {
+                // One hidden list per account: the home org holds it, the others receive it.
+                if state != self.home {
+                    let hidden = state.read(cx).orgs.hidden.clone();
+                    self.home.update(cx, |home, _| home.orgs.hidden = hidden);
+                }
+                self.share_account_orgs(cx);
+                self.close_hidden_guests(cx);
+            }
             AppEvent::Status | AppEvent::OrgMessage(_) if state == self.home => {
                 self.share_account_orgs(cx);
                 self.start_waiting(cx);
@@ -185,6 +194,26 @@ impl LoadedOrgs {
             AppEvent::Sidebar => self.share_unread(&state, cx),
             AppEvent::Call => self.follow_call(cx),
             _ => {}
+        }
+    }
+
+    /// A hidden org neither syncs nor toasts: its loaded state closes, unless the window shows
+    /// it or it holds a call. The background watch stops, whichever state hid the org.
+    fn close_hidden_guests(&mut self, cx: &mut Context<Self>) {
+        let hidden = self.home.read(cx).orgs.hidden.clone();
+        for id in &hidden {
+            self.home.read(cx).stop_org_watch(id);
+        }
+        let closing: Vec<String> = self
+            .guests
+            .iter()
+            .filter(|guest| hidden.contains(&guest.org.id) && guest.state != self.shown)
+            .map(|guest| guest.org.id.clone())
+            .collect();
+        for id in closing {
+            if !self.guest_busy(&id, cx) {
+                self.close_guest(&id, cx);
+            }
         }
     }
 
@@ -388,8 +417,9 @@ impl LoadedOrgs {
             .map(|guest| guest.org.id.clone())
             .collect();
         let home = self.home.read(cx);
-        let (list, sign_in, unread) = (
+        let (list, hidden, sign_in, unread) = (
             home.orgs.list.clone(),
+            home.orgs.hidden.clone(),
             home.org_sign_in.clone(),
             home.org_unread.clone(),
         );
@@ -400,6 +430,8 @@ impl LoadedOrgs {
                 list.push(guest.org.clone());
             }
             guest.state.update(cx, |state, cx| {
+                // Before the list: a state that saves it must save the account's hidden orgs.
+                state.orgs.hidden = hidden.clone();
                 state.take_org_list(list);
                 state.org_sign_in = sign_in.clone();
                 for (org_id, chats) in &unread {
@@ -678,6 +710,134 @@ mod tests {
             assert_eq!(orgs.read(cx).states(), vec![home.clone()]);
             assert_eq!(home.read(cx).orgs.list, [org("home", "Contoso", false)]);
             assert!(!home.read(cx).org_needs_sign_in(&guest));
+        });
+    }
+
+    #[gpui_kit::test]
+    fn the_hidden_orgs_are_one_list_for_every_loaded_org(cx: &mut TestAppContext) {
+        cx.update(gpui_kit::init);
+        let mode = Mode {
+            demo: true,
+            ..Mode::default()
+        };
+        let open = org("00000000-0000-4000-8000-00000000fab1", "Fabrikam", true);
+        let other = org("00000000-0000-4000-8000-00000000fab2", "Northwind", true);
+        let home = cx.update(|cx| {
+            cx.new(|_| {
+                let mut state = AppState::new(Arc::new(Store::open_in_memory().unwrap()), mode);
+                state.orgs.list = vec![org("home", "Contoso", false), open.clone(), other.clone()];
+                state
+            })
+        });
+        let setup = GuestSetup {
+            account: Account::named("loaded-orgs-test").unwrap(),
+            mode,
+            database: Some("copy.sqlite3".into()),
+            start_org: Some(open.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            browser: None,
+            #[cfg(windows)]
+            task_dialog_host: None,
+        };
+        let orgs = cx.update(|cx| install(home.clone(), setup, cx));
+        cx.run_until_parked();
+        let guest = cx.update(|cx| orgs.read(cx).shown().clone());
+        assert_ne!(guest, home);
+        // Hidden from the open guest state: the home state and the guest state agree.
+        cx.update(|cx| guest.update(cx, |state, cx| state.set_org_hidden(&other.id, true, cx)));
+        cx.run_until_parked();
+        cx.update(|cx| {
+            assert!(guest.read(cx).is_org_hidden(&other));
+            assert!(home.read(cx).is_org_hidden(&other));
+        });
+        // Shown again from the home state: the guest state follows.
+        cx.update(|cx| home.update(cx, |state, cx| state.set_org_hidden(&other.id, false, cx)));
+        cx.run_until_parked();
+        cx.update(|cx| {
+            assert!(!guest.read(cx).is_org_hidden(&other));
+            assert!(!home.read(cx).is_org_hidden(&other));
+        });
+        // Hidden from the home state: the guest state follows.
+        cx.update(|cx| home.update(cx, |state, cx| state.set_org_hidden(&other.id, true, cx)));
+        cx.run_until_parked();
+        cx.update(|cx| assert!(guest.read(cx).is_org_hidden(&other)));
+    }
+
+    #[gpui_kit::test]
+    fn a_hidden_org_that_was_loaded_closes(cx: &mut TestAppContext) {
+        cx.update(gpui_kit::init);
+        let mode = Mode {
+            demo: true,
+            ..Mode::default()
+        };
+        let open = org("00000000-0000-4000-8000-00000000fab1", "Fabrikam", true);
+        let home_org = org("home", "Contoso", false);
+        let home = cx.update(|cx| {
+            cx.new(|_| {
+                let mut state = AppState::new(Arc::new(Store::open_in_memory().unwrap()), mode);
+                state.orgs.list = vec![home_org.clone(), open.clone()];
+                state
+            })
+        });
+        let setup = GuestSetup {
+            account: Account::named("loaded-orgs-test").unwrap(),
+            mode,
+            database: Some("copy.sqlite3".into()),
+            start_org: Some(open.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            browser: None,
+            #[cfg(windows)]
+            task_dialog_host: None,
+        };
+        let orgs = cx.update(|cx| install(home.clone(), setup, cx));
+        cx.run_until_parked();
+        let guest = cx.update(|cx| orgs.read(cx).shown().clone());
+        assert_ne!(guest, home);
+        // Back home: the guest stays loaded, then hiding it closes it.
+        cx.update(|cx| orgs.update(cx, |orgs, cx| orgs.show(&home_org, None, cx)));
+        cx.run_until_parked();
+        cx.update(|cx| assert!(orgs.read(cx).states().contains(&guest)));
+        cx.update(|cx| home.update(cx, |state, cx| state.set_org_hidden(&open.id, true, cx)));
+        cx.run_until_parked();
+        cx.update(|cx| assert!(!orgs.read(cx).states().contains(&guest)));
+    }
+
+    #[gpui_kit::test]
+    fn leaving_the_shown_org_goes_home_hides_it_and_closes_it(cx: &mut TestAppContext) {
+        cx.update(gpui_kit::init);
+        let mode = Mode {
+            demo: true,
+            ..Mode::default()
+        };
+        let open = org("00000000-0000-4000-8000-00000000fab1", "Fabrikam", true);
+        let home_org = org("home", "Contoso", false);
+        let home = cx.update(|cx| {
+            cx.new(|_| {
+                let mut state = AppState::new(Arc::new(Store::open_in_memory().unwrap()), mode);
+                state.orgs.list = vec![home_org.clone(), open.clone()];
+                state
+            })
+        });
+        let setup = GuestSetup {
+            account: Account::named("loaded-orgs-test").unwrap(),
+            mode,
+            database: Some("copy.sqlite3".into()),
+            start_org: Some(open.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            browser: None,
+            #[cfg(windows)]
+            task_dialog_host: None,
+        };
+        let orgs = cx.update(|cx| install(home.clone(), setup, cx));
+        cx.run_until_parked();
+        let guest = cx.update(|cx| orgs.read(cx).shown().clone());
+        assert_ne!(guest, home);
+        cx.update(|cx| crate::settings::orgs::hide_leaving(&guest, &open, cx));
+        cx.run_until_parked();
+        cx.update(|cx| {
+            assert!(home.read(cx).orgs.hidden.contains(&open.id));
+            assert_eq!(orgs.read(cx).shown(), &home);
+            assert!(!orgs.read(cx).states().contains(&guest));
         });
     }
 }

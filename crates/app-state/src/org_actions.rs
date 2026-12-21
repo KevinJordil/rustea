@@ -18,15 +18,18 @@ pub enum OrgRequest {
     /// An org answers a ring: the call another org holds ends first, as an answer ends the
     /// running call within one org.
     HangUpElsewhere,
+    /// The hidden orgs changed in this state; the account has one list, which the home org holds
+    /// and every loaded org receives.
+    HiddenChanged,
 }
 
 impl AppState {
+    /// Takes the account's current org list; the hidden orgs stay hidden unless they left it.
     pub fn take_org_list(&mut self, mut list: Vec<Org>) -> bool {
         list.retain(|org| !self.gone_orgs.contains(&org.id));
-        if self.orgs.list == list {
+        if !self.orgs.replace_list(list) {
             return false;
         }
-        self.orgs.replace_list(list);
         if self.shown {
             self.save_orgs(&self.orgs);
         }
@@ -63,18 +66,68 @@ impl AppState {
         self.orgs.active_guest().is_none() && self.mode.capabilities().calendar()
     }
 
-    /// Orgs to offer in the account menu; a single org needs no switcher, like Teams.
-    pub fn switchable_orgs(&self) -> &[Org] {
-        if self.orgs.list.len() > 1 {
-            &self.orgs.list
-        } else {
-            &[]
+    /// Orgs to offer in the account menu; hidden orgs are left out, and a single org needs no
+    /// switcher, like Teams.
+    pub fn switchable_orgs(&self) -> Vec<Org> {
+        let shown: Vec<Org> = self
+            .orgs
+            .list
+            .iter()
+            .filter(|org| !self.orgs.is_hidden(org))
+            .cloned()
+            .collect();
+        if shown.len() > 1 { shown } else { Vec::new() }
+    }
+
+    /// Every org of the account, hidden or not, for the settings page that turns them on and off.
+    pub fn all_orgs(&self) -> &[Org] {
+        &self.orgs.list
+    }
+
+    pub fn is_org_hidden(&self, org: &Org) -> bool {
+        self.orgs.is_hidden(org)
+    }
+
+    /// The home org and the org the window shows stay on, like in Teams.
+    pub fn can_hide_org(&self, org: &Org) -> bool {
+        org.guest && !self.orgs.is_active(org)
+    }
+
+    /// Turns an org off or on: a hidden org leaves the account menu, its unread count and its
+    /// background watch. An org that cannot be hidden is left as it is. A hidden org's watch
+    /// stops now; an org shown again is watched from the next start.
+    pub fn set_org_hidden(&mut self, org_id: &str, hidden: bool, cx: &mut Context<Self>) {
+        let Some(org) = self.orgs.list.iter().find(|org| org.id == org_id).cloned() else {
+            return;
+        };
+        if self.orgs.hidden.contains(&org.id) == hidden || (hidden && !self.can_hide_org(&org)) {
+            return;
+        }
+        self.orgs.set_hidden(org_id, hidden);
+        if hidden {
+            self.org_unread.remove(org_id);
+            self.org_sign_in.remove(org_id);
+            if let Some(opener) = &self.org_opener {
+                opener.stop_watch(org_id);
+            }
+        }
+        self.save_orgs(&self.orgs);
+        cx.emit(AppEvent::Org(OrgRequest::HiddenChanged));
+        cx.emit(AppEvent::Status);
+        cx.notify();
+    }
+
+    /// Stops the background watch of an org that was hidden from another loaded state. Only the
+    /// home state holds the opener.
+    pub fn stop_org_watch(&self, org_id: &str) {
+        if let Some(opener) = &self.org_opener {
+            opener.stop_watch(org_id);
         }
     }
 
     /// Chats with new messages in `org`, for the account menu; zero for this state's own org.
     pub fn org_unread_count(&self, org: &Org) -> usize {
-        if self.orgs.is_active(org) {
+        if self.orgs.is_active(org) || self.orgs.is_hidden(org) {
             return 0;
         }
         self.org_unread.get(&org.id).map_or(0, |chats| chats.len())
@@ -82,7 +135,7 @@ impl AppState {
 
     /// Teams marks an org that needs the user to sign in again with a warning sign.
     pub fn org_needs_sign_in(&self, org: &Org) -> bool {
-        !self.orgs.is_active(org) && self.org_sign_in.contains(&org.id)
+        !self.orgs.is_active(org) && !self.orgs.is_hidden(org) && self.org_sign_in.contains(&org.id)
     }
 
     /// Whether any org in the switcher needs the user to sign in again.
@@ -265,6 +318,77 @@ mod tests {
                 // The open org is never marked.
                 state.orgs.active = Some(GUEST.into());
                 assert!(!state.org_needs_sign_in(&guest));
+            })
+        });
+    }
+
+    #[gpui_kit::test]
+    fn a_hidden_org_leaves_the_menu_the_counts_and_the_sign_in_warning(cx: &mut TestAppContext) {
+        cx.update(gpui_kit::init);
+        let store = Arc::new(Store::open_in_memory().unwrap());
+        let mode = Mode {
+            demo: true,
+            ..Mode::default()
+        };
+        let app = cx.update(|cx| cx.new(|_| AppState::new(store, mode)));
+        cx.update(|cx| {
+            app.update(cx, |state, cx| {
+                let org = |id: &str, guest| app_base::orgs::Org {
+                    id: id.into(),
+                    name: id.into(),
+                    guest,
+                };
+                let other = "99999999-2222-3333-4444-555555555555";
+                state.orgs.list = vec![org("home", false), org(GUEST, true), org(other, true)];
+                let (home, guest) = (state.orgs.list[0].clone(), state.orgs.list[1].clone());
+                state.org_sign_in.insert(GUEST.into());
+                state
+                    .org_unread
+                    .entry(GUEST.into())
+                    .or_default()
+                    .insert("chat".into());
+                assert_eq!(state.switchable_orgs().len(), 3);
+                assert_eq!(state.org_unread_count(&guest), 1);
+                assert!(state.any_org_needs_sign_in());
+
+                state.set_org_hidden(GUEST, true, cx);
+                assert!(state.is_org_hidden(&guest));
+                assert_eq!(state.switchable_orgs(), [home.clone(), org(other, true)]);
+                assert_eq!(state.all_orgs().len(), 3);
+                assert_eq!(state.org_unread_count(&guest), 0);
+                assert!(!state.any_org_needs_sign_in());
+
+                // The home org and the open org cannot be hidden.
+                assert!(!state.can_hide_org(&home));
+                state.set_org_hidden("home", true, cx);
+                assert!(!state.is_org_hidden(&home));
+                state.orgs.activate(&org(other, true));
+                assert!(!state.can_hide_org(&org(other, true)));
+                state.set_org_hidden(other, true, cx);
+                assert!(!state.is_org_hidden(&org(other, true)));
+
+                // The hidden org stays hidden when the account's list is read again.
+                state.take_org_list(vec![home.clone(), guest.clone(), org(other, true)]);
+                assert!(state.is_org_hidden(&guest));
+                // It is dropped from the hidden list when it leaves the account.
+                state.take_org_list(vec![home.clone(), org(other, true)]);
+                assert!(state.orgs.hidden.is_empty());
+
+                state.take_org_list(vec![home.clone(), guest.clone(), org(other, true)]);
+                state.set_org_hidden(GUEST, true, cx);
+                // The org the window shows is never hidden, so it stays in the menu.
+                state.orgs.activate(&guest);
+                assert!(!state.is_org_hidden(&guest));
+                assert!(state.switchable_orgs().contains(&guest));
+                state.orgs.activate(&home);
+                // A state given the account's hidden list keeps it through a list refresh.
+                let mut second = state.orgs.clone();
+                second.hidden = state.orgs.hidden.clone();
+                assert!(!second.replace_list(state.orgs.list.clone()));
+                assert_eq!(second.hidden, state.orgs.hidden);
+                state.set_org_hidden(GUEST, false, cx);
+                assert!(!state.is_org_hidden(&guest));
+                assert_eq!(state.switchable_orgs().len(), 3);
             })
         });
     }

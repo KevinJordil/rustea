@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "Non ancora disponibile in Teams Free personale: i download dalla raccolta file non sono supportati"
   personal_link_download_unavailable: "Non ancora disponibile in Teams Free personale: questo collegamento al file non può essere scaricato"
 settings:
+  orgs:
+    always_shown: "Sempre visibile"
+    open_now: "Aperta ora. Passa a un'altra organizzazione per nasconderla."
+    leave_title: "Lasciare %{org}?"
+    leave_body: "Lasciando l'organizzazione si rimuove il tuo accesso come ospite a %{org} presso Microsoft e non si può annullare dall'app. L'organizzazione viene nascosta qui e la pagina di Microsoft si apre nel browser per completare."
+    leave_confirm: "Lascia e apri Microsoft"
   search:
     no_results: Nessuna impostazione trovata
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: diagnostics.log e dump delle chiamate
   caption:
     system: SISTEMA
+    organizations: "ORGANIZZAZIONI"
     browser: BROWSER
     compose_box: CASELLA DI COMPOSIZIONE
     translation: TRADUZIONE

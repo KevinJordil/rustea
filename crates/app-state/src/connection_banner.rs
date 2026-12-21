@@ -274,6 +274,7 @@ mod tests {
         let mut orgs = Orgs {
             active: Some("bbbb-02".into()),
             list: vec![org("aaaa-01", "Home", false), org("bbbb-02", "Guest", true)],
+            ..Orgs::default()
         };
         let leave = leave_label(BannerKind::SignIn, &orgs).expect("offered");
         assert!(leave.contains("Home"));

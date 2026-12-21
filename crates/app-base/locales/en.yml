@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "Not available on personal Teams Free yet: file library downloads are not supported"
   personal_link_download_unavailable: "Not available on personal Teams Free yet: this file link cannot be downloaded"
 settings:
+  orgs:
+    always_shown: "Always shown"
+    open_now: "Open now. Switch to another org to turn it off."
+    leave_title: "Leave %{org}?"
+    leave_body: "Leaving removes your guest access to %{org} at Microsoft and cannot be undone from the app. The org is hidden here, and Microsoft's page opens in your browser to finish."
+    leave_confirm: "Leave and open Microsoft"
   search:
     no_results: No settings found
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: diagnostics.log and call dumps
   caption:
     system: SYSTEM
+    organizations: "ORGANIZATIONS"
     browser: BROWSER
     compose_box: COMPOSE BOX
     translation: TRANSLATION

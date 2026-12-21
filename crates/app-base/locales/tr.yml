@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "Kişisel Teams Free'de henüz kullanılamıyor: dosya kitaplığı indirmeleri desteklenmiyor"
   personal_link_download_unavailable: "Kişisel Teams Free'de henüz kullanılamıyor: bu dosya bağlantısı indirilemiyor"
 settings:
+  orgs:
+    always_shown: "Her zaman gösterilir"
+    open_now: "Şu an açık. Kapatmak için başka bir kuruluşa geçin."
+    leave_title: "%{org} kuruluşundan ayrılınsın mı?"
+    leave_body: "Ayrılmak, Microsoft'ta %{org} kuruluşuna olan konuk erişiminizi kaldırır ve uygulamadan geri alınamaz. Kuruluş burada gizlenir ve tamamlamak için Microsoft sayfası tarayıcınızda açılır."
+    leave_confirm: "Ayrıl ve Microsoft'u aç"
   search:
     no_results: Ayar bulunamadı
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: diagnostics.log ve arama dökümleri
   caption:
     system: SİSTEM
+    organizations: "KURULUŞLAR"
     browser: TARAYICI
     compose_box: YAZMA KUTUSU
     translation: ÇEVİRİ

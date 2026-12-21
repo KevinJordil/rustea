@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "Поки недоступно в особистому Teams Free: завантаження з бібліотеки файлів не підтримується"
   personal_link_download_unavailable: "Поки недоступно в особистому Teams Free: це посилання на файл неможливо завантажити"
 settings:
+  orgs:
+    always_shown: "Завжди показується"
+    open_now: "Зараз відкрита. Перейдіть до іншої організації, щоб вимкнути її."
+    leave_title: "Вийти з %{org}?"
+    leave_body: "Вихід видаляє ваш гостьовий доступ до %{org} у Microsoft і його не можна скасувати в застосунку. Організацію буде приховано тут, а сторінка Microsoft відкриється в браузері для завершення."
+    leave_confirm: "Вийти й відкрити Microsoft"
   search:
     no_results: Параметрів не знайдено
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: diagnostics.log і дампи викликів
   caption:
     system: СИСТЕМА
+    organizations: "ОРГАНІЗАЦІЇ"
     browser: БРАУЗЕР
     compose_box: ПОЛЕ ВВЕДЕННЯ
     translation: ПЕРЕКЛАД

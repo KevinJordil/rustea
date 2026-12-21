@@ -372,6 +372,7 @@ mod tests {
                     guest: true,
                 },
             ],
+            ..Orgs::default()
         }
     }
 

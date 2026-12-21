@@ -27,6 +27,10 @@ pub struct Orgs {
     /// Tenant id of the org the window shows; `None` is the home tenant.
     pub active: Option<String>,
     pub list: Vec<Org>,
+    /// Tenant ids of the orgs the user turned off: they stay in `list`, but are not offered
+    /// for switching, counted or watched.
+    #[serde(default)]
+    pub hidden: Vec<String>,
 }
 
 impl Orgs {
@@ -77,12 +81,32 @@ impl Orgs {
         }
     }
 
+    /// Only guest orgs can be hidden, and never the one the window shows, even if it was turned
+    /// off before it opened.
+    pub fn is_hidden(&self, org: &Org) -> bool {
+        org.guest && self.hidden.contains(&org.id) && !self.is_active(org)
+    }
+
+    /// Hides or shows an org. It does not check whether the org may be hidden.
+    pub fn set_hidden(&mut self, org_id: &str, hidden: bool) {
+        self.hidden.retain(|id| id != org_id);
+        if hidden {
+            self.hidden.push(org_id.to_owned());
+        }
+    }
+
     /// Takes the account's current org list; an active org that is gone falls back to home.
-    pub fn replace_list(&mut self, list: Vec<Org>) {
+    /// Hidden orgs stay hidden, unless they left the list. Returns whether anything changed.
+    pub fn replace_list(&mut self, list: Vec<Org>) -> bool {
+        let hidden = self.hidden.len();
+        self.hidden
+            .retain(|id| list.iter().any(|org| org.guest && &org.id == id));
+        let changed = self.list != list || self.hidden.len() != hidden;
         self.list = list;
         if self.active_guest().is_none() {
             self.active = None;
         }
+        changed
     }
 
     pub fn activate(&mut self, org: &Org) {
@@ -115,6 +139,7 @@ mod tests {
         let mut orgs = Orgs {
             active: None,
             list: vec![org("aaaa-01", false), org("bbbb-02", true)],
+            ..Orgs::default()
         };
         assert_eq!(orgs.database_file(), "cache.sqlite3");
         assert!(orgs.is_active(&orgs.list[0].clone()));
@@ -130,6 +155,7 @@ mod tests {
         let mut orgs = Orgs {
             active: Some("../evil".into()),
             list: vec![org("../evil", true)],
+            ..Orgs::default()
         };
         assert_eq!(orgs.database_file(), "cache.sqlite3");
         orgs.active = Some("bbbb-02".into());
@@ -142,10 +168,68 @@ mod tests {
         let mut orgs = Orgs {
             active: None,
             list: vec![org("bbbb-02", true), org("aaaa-01", false)],
+            ..Orgs::default()
         };
         assert_eq!(orgs.current(), Some(&org("aaaa-01", false)));
         orgs.activate(&org("bbbb-02", true));
         assert_eq!(orgs.current(), Some(&org("bbbb-02", true)));
         assert_eq!(Orgs::default().current(), None);
+    }
+
+    #[test]
+    fn hidden_orgs_survive_a_list_refresh_and_drop_with_their_org() {
+        let mut orgs = Orgs {
+            list: vec![
+                org("aaaa-01", false),
+                org("bbbb-02", true),
+                org("cccc-03", true),
+            ],
+            ..Orgs::default()
+        };
+        orgs.set_hidden("bbbb-02", true);
+        orgs.set_hidden("cccc-03", true);
+        orgs.set_hidden("cccc-03", true);
+        assert_eq!(orgs.hidden, ["bbbb-02", "cccc-03"]);
+        assert!(orgs.is_hidden(&org("bbbb-02", true)));
+        orgs.replace_list(vec![org("aaaa-01", false), org("bbbb-02", true)]);
+        assert_eq!(orgs.hidden, ["bbbb-02"]);
+        orgs.set_hidden("bbbb-02", false);
+        assert!(orgs.hidden.is_empty());
+    }
+
+    #[test]
+    fn the_home_org_never_counts_as_hidden() {
+        let mut orgs = Orgs {
+            list: vec![org("aaaa-01", false), org("bbbb-02", true)],
+            hidden: vec!["aaaa-01".into(), "bbbb-02".into()],
+            ..Orgs::default()
+        };
+        assert!(!orgs.is_hidden(&org("aaaa-01", false)));
+        assert!(orgs.is_hidden(&org("bbbb-02", true)));
+        // A stored list that names the home org drops it with the next refresh.
+        orgs.replace_list(vec![org("aaaa-01", false), org("bbbb-02", true)]);
+        assert_eq!(orgs.hidden, ["bbbb-02"]);
+    }
+
+    #[test]
+    fn the_active_org_never_counts_as_hidden() {
+        let mut orgs = Orgs {
+            list: vec![org("aaaa-01", false), org("bbbb-02", true)],
+            ..Orgs::default()
+        };
+        orgs.set_hidden("bbbb-02", true);
+        assert!(orgs.is_hidden(&org("bbbb-02", true)));
+        orgs.activate(&org("bbbb-02", true));
+        assert!(!orgs.is_hidden(&org("bbbb-02", true)));
+    }
+
+    #[test]
+    fn an_orgs_file_without_hidden_orgs_still_loads() {
+        let old = r#"{"active":null,"list":[{"id":"aaaa-01","name":"Home","guest":false}]}"#;
+        let orgs: Orgs = serde_json::from_str(old).unwrap();
+        assert_eq!(orgs.list.len(), 1);
+        assert!(orgs.hidden.is_empty());
+        let saved = serde_json::to_string(&orgs).unwrap();
+        assert_eq!(serde_json::from_str::<Orgs>(&saved).unwrap(), orgs);
     }
 }

@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "Auf persönlichem Teams Free noch nicht verfügbar: Downloads aus der Dateibibliothek werden nicht unterstützt"
   personal_link_download_unavailable: "Auf persönlichem Teams Free noch nicht verfügbar: Dieser Dateilink kann nicht heruntergeladen werden"
 settings:
+  orgs:
+    always_shown: "Immer angezeigt"
+    open_now: "Gerade geöffnet. Wechsle zu einer anderen Organisation, um sie auszublenden."
+    leave_title: "%{org} verlassen?"
+    leave_body: "Beim Verlassen wird dein Gastzugriff auf %{org} bei Microsoft entfernt; das lässt sich in der App nicht rückgängig machen. Die Organisation wird hier ausgeblendet, und die Seite von Microsoft öffnet sich im Browser, um den Vorgang abzuschliessen."
+    leave_confirm: "Verlassen und Microsoft öffnen"
   search:
     no_results: Keine Einstellungen gefunden
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: diagnostics.log und Anruf-Dumps
   caption:
     system: SYSTEM
+    organizations: "ORGANISATIONEN"
     browser: BROWSER
     compose_box: EINGABEFELD
     translation: ÜBERSETZUNG

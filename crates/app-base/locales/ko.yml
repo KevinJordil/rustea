@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "개인용 Teams Free에서는 아직 사용할 수 없습니다. 파일 라이브러리 다운로드는 지원되지 않습니다"
   personal_link_download_unavailable: "개인용 Teams Free에서는 아직 사용할 수 없습니다. 이 파일 링크는 다운로드할 수 없습니다"
 settings:
+  orgs:
+    always_shown: "항상 표시"
+    open_now: "현재 열려 있습니다. 끄려면 다른 조직으로 전환하세요."
+    leave_title: "%{org}에서 나가시겠습니까?"
+    leave_body: "나가면 Microsoft에서 %{org}에 대한 게스트 액세스가 제거되며 앱에서는 되돌릴 수 없습니다. 이 조직은 여기서 숨겨지고, 마무리를 위해 Microsoft 페이지가 브라우저에서 열립니다."
+    leave_confirm: "나가고 Microsoft 열기"
   search:
     no_results: "설정을 찾을 수 없습니다"
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: "diagnostics.log 및 통화 덤프"
   caption:
     system: "시스템"
+    organizations: "조직"
     browser: "브라우저"
     compose_box: "작성 상자"
     translation: "번역"

@@ -44,6 +44,12 @@ notice:
   personal_delete_unavailable: "個人用 Teams Free ではまだ使えません: メッセージは削除されませんでした"
   personal_reply_unavailable: "個人用 Teams Free ではまだ使えません: 送信できるのは通常のチャット メッセージのみです"
 settings:
+  orgs:
+    always_shown: "常に表示"
+    open_now: "現在開いています。非表示にするには別の組織に切り替えてください。"
+    leave_title: "%{org} から退出しますか？"
+    leave_body: "退出すると、Microsoft での %{org} へのゲストアクセスが削除され、アプリからは元に戻せません。この組織はここで非表示になり、手続きを完了するために Microsoft のページがブラウザーで開きます。"
+    leave_confirm: "退出して Microsoft を開く"
   search:
     no_results: 設定が見つかりません
   nav:
@@ -113,6 +119,7 @@ settings:
     open_logs_detail: diagnostics.log と通話ダンプ
   caption:
     system: システム
+    organizations: "組織"
     browser: ブラウザー
     compose_box: 作成ボックス
     translation: 翻訳

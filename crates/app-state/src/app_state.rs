@@ -2254,6 +2254,9 @@ impl AppState {
                 }
             }
             BackendEvent::OrgMessage(message) => {
+                if self.orgs.is_hidden(&message.org) {
+                    return;
+                }
                 self.org_unread
                     .entry(message.org.id.clone())
                     .or_default()

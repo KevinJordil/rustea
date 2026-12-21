@@ -13,6 +13,7 @@ mod help;
 mod mcp;
 mod nav;
 mod notifications;
+pub(crate) mod orgs;
 mod regional;
 mod rows;
 

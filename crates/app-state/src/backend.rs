@@ -392,9 +392,11 @@ async fn supervise(
     }
     let home = Home::connect(account, transport, &events).await;
     let watches = OrgWatches::default();
+    let hidden = hidden_orgs(&home.account);
     tokio::spawn(org_list(
         home.session.clone(),
         watches.clone(),
+        hidden,
         events.clone(),
     ));
     tokio::spawn(msal_key_loop(home.session.clone()));
@@ -430,6 +432,11 @@ pub struct OrgOpener {
 }
 
 impl OrgOpener {
+    /// Stops the notification watch of an org the user turned off.
+    pub fn stop_watch(&self, tenant: &str) {
+        self.watches.stop(tenant);
+    }
+
     pub fn open(&self, tenant: &str, store: Arc<Store>) -> OpenOrg {
         self.watches.opened(tenant);
         let (events, receiver) = mpsc::unbounded_channel();
@@ -480,6 +487,15 @@ impl OrgWatches {
                 watch.abort();
             }
             list.opened.insert(tenant.to_owned());
+        }
+    }
+
+    /// Stops the watch of an org the user turned off. It is watched again from the next start.
+    fn stop(&self, tenant: &str) {
+        if let Ok(mut list) = self.0.lock() {
+            if let Some(watch) = list.running.remove(tenant) {
+                watch.abort();
+            }
         }
     }
 
@@ -724,11 +740,18 @@ async fn msal_key_loop(session: Session) {
     }
 }
 
+/// The orgs the user turned off; they get no background watch.
+fn hidden_orgs(account: &Account) -> Vec<String> {
+    app_base::orgs::Orgs::path(account)
+        .map(|path| app_base::orgs::Orgs::load(&path).hidden)
+        .unwrap_or_default()
+}
+
 /// Fetches the account's organizations once per start, retried a few times while sign-in settles,
 /// and keeps every guest org that has not been open live for notifications. An org left because
 /// its sign-in failed gets no watch either: its token searches would reload the shared Teams tab
 /// on every retry.
-async fn org_list(home: Session, watches: OrgWatches, events: EventSender) {
+async fn org_list(home: Session, watches: OrgWatches, hidden: Vec<String>, events: EventSender) {
     for _ in 0..ORG_LIST_ATTEMPTS {
         match chatsvc::list_tenants(&home).await {
             Ok(tenants) => {
@@ -740,7 +763,7 @@ async fn org_list(home: Session, watches: OrgWatches, events: EventSender) {
                         name: tenant.name,
                         guest: tenant.guest,
                     };
-                    if org.guest {
+                    if org.guest && !hidden.contains(&org.id) {
                         watches.start(
                             &org.id,
                             crate::org_watch::watch(

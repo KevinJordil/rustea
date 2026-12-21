@@ -38,6 +38,12 @@ notice:
   personal_delete_unavailable: "Ainda não disponível no Teams Free pessoal: mensagem não excluída"
   personal_reply_unavailable: "Ainda não disponível no Teams Free pessoal: apenas mensagens simples de chat podem ser enviadas"
 settings:
+  orgs:
+    always_shown: "Sempre visível"
+    open_now: "Aberta agora. Mude para outra organização para ocultá-la."
+    leave_title: "Sair de %{org}?"
+    leave_body: "Sair remove seu acesso de convidado a %{org} na Microsoft e não pode ser desfeito pelo aplicativo. A organização fica oculta aqui e a página da Microsoft abre no navegador para concluir."
+    leave_confirm: "Sair e abrir a Microsoft"
   search:
     no_results: Nenhuma configuração encontrada
   nav:
@@ -96,6 +102,7 @@ settings:
     open_logs_detail: diagnostics.log e dumps de chamada
   caption:
     system: SISTEMA
+    organizations: "ORGANIZAÇÕES"
     browser: NAVEGADOR
     compose_box: CAIXA DE COMPOSIÇÃO
     translation: TRADUÇÃO

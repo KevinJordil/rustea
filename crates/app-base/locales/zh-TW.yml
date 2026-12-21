@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "個人版 Teams Free 尚未支援：不支援從檔案庫下載"
   personal_link_download_unavailable: "個人版 Teams Free 尚未支援：無法下載此檔案連結"
 settings:
+  orgs:
+    always_shown: "一律顯示"
+    open_now: "目前已開啟。切換到其他組織後才能關閉。"
+    leave_title: "離開 %{org}？"
+    leave_body: "離開會在 Microsoft 移除你對 %{org} 的來賓存取權，且無法在應用程式中復原。該組織會在此處隱藏，並在瀏覽器中開啟 Microsoft 頁面以完成操作。"
+    leave_confirm: "離開並開啟 Microsoft"
   search:
     no_results: 找不到設定
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: diagnostics.log 與通話傾印檔
   caption:
     system: 系統
+    organizations: "組織"
     browser: 瀏覽器
     compose_box: 撰寫方塊
     translation: 翻譯

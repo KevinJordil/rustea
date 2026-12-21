@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "Pas encore disponible sur Teams Free personnel : les téléchargements depuis la bibliothèque de fichiers ne sont pas pris en charge"
   personal_link_download_unavailable: "Pas encore disponible sur Teams Free personnel : ce lien de fichier ne peut pas être téléchargé"
 settings:
+  orgs:
+    always_shown: "Toujours affichée"
+    open_now: "Ouverte actuellement. Passez à une autre organisation pour la désactiver."
+    leave_title: "Quitter %{org} ?"
+    leave_body: "Quitter supprime votre accès invité à %{org} chez Microsoft et ne peut pas être annulé depuis l'application. L'organisation est masquée ici, et la page de Microsoft s'ouvre dans votre navigateur pour terminer."
+    leave_confirm: "Quitter et ouvrir Microsoft"
   search:
     no_results: Aucun paramètre trouvé
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: "diagnostics.log et vidages d'appel"
   caption:
     system: SYSTÈME
+    organizations: "ORGANISATIONS"
     browser: NAVIGATEUR
     compose_box: ZONE DE RÉDACTION
     translation: TRADUCTION

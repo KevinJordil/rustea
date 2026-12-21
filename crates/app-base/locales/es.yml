@@ -34,6 +34,12 @@ notice:
   refused_org_no_sign_in: "%{name} pide un inicio de sesión que Rustea aún no puede mostrar aquí, así que tu organización principal está abierta"
   refused_org: "El inicio de sesión en %{name} no ha terminado, así que tu organización principal está abierta. Cambia otra vez a %{name} para reintentarlo."
 settings:
+  orgs:
+    always_shown: "Siempre visible"
+    open_now: "Abierta ahora. Cambia a otra organización para ocultarla."
+    leave_title: "¿Salir de %{org}?"
+    leave_body: "Al salir se elimina tu acceso como invitado a %{org} en Microsoft y no se puede deshacer desde la aplicación. La organización se oculta aquí y la página de Microsoft se abre en tu navegador para terminar."
+    leave_confirm: "Salir y abrir Microsoft"
   search:
     no_results: No se han encontrado ajustes
   nav:
@@ -87,6 +93,7 @@ settings:
     open_logs_detail: diagnostics.log y volcados de llamadas
   caption:
     system: SISTEMA
+    organizations: "ORGANIZACIONES"
     browser: NAVEGADOR
     compose_box: CUADRO DE REDACCIÓN
     translation: TRADUCCIÓN

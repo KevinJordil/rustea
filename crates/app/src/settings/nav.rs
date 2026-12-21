@@ -72,6 +72,7 @@ fn search_terms(section: SettingsSection) -> Vec<String> {
             tr("settings.general.translate_into"),
             tr("settings.general.behavior_title"),
             tr("settings.general.never_translate"),
+            tr("settings.caption.organizations"),
         ],
         SettingsSection::Notifications => vec![
             tr("settings.notifications.weekly_pause"),

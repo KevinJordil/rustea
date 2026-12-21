@@ -46,6 +46,12 @@ notice:
   personal_library_download_unavailable: "Jeszcze niedostępne w osobistym Teams Free: pobieranie z biblioteki plików nie jest obsługiwane"
   personal_link_download_unavailable: "Jeszcze niedostępne w osobistym Teams Free: tego linku do pliku nie można pobrać"
 settings:
+  orgs:
+    always_shown: "Zawsze widoczna"
+    open_now: "Otwarta teraz. Przełącz na inną organizację, aby ją wyłączyć."
+    leave_title: "Opuścić %{org}?"
+    leave_body: "Opuszczenie usuwa Twój dostęp gościa do %{org} w Microsoft i nie można tego cofnąć z poziomu aplikacji. Organizacja zostanie tu ukryta, a strona Microsoft otworzy się w przeglądarce, aby dokończyć."
+    leave_confirm: "Opuść i otwórz Microsoft"
   search:
     no_results: Nie znaleziono ustawień
   nav:
@@ -115,6 +121,7 @@ settings:
     open_logs_detail: diagnostics.log i zrzuty połączeń
   caption:
     system: SYSTEM
+    organizations: "ORGANIZACJE"
     browser: PRZEGLĄDARKA
     compose_box: POLE TWORZENIA WIADOMOŚCI
     translation: TŁUMACZENIE
