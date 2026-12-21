@@ -13,10 +13,13 @@ cliff="$2"
 highlights="$(git log -1 --format=%b "$tag" | grep -E '^- ' | grep -v -e 'Workspace version' || true)"
 
 # The previous release, never a nightly: a nightly lists everything since the last release.
+# A fork release (v0.10.1+kj.3) counts as a release too.
 previous="$(git -c versionsort.suffix=- tag --merged "$tag^" --sort=-v:refname |
-  grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' | head -n 1 || true)"
+  grep -E '^v[0-9]+\.[0-9]+\.[0-9]+((-rc|\+kj)\.[0-9]+)?$' | head -n 1 || true)"
 
-changes="$("$cliff" --config cliff.toml --tag "$tag" --strip all "${previous:+$previous..}$tag")"
+# git-cliff reads the range as revisions and cannot parse a `+` in a tag name: give it commits.
+commit() { git rev-parse "$1^{commit}"; }
+changes="$("$cliff" --config cliff.toml --tag "$tag" --strip all "${previous:+$(commit "$previous")..}$(commit "$tag")")"
 
 if [[ "$tag" == *-nightly.* ]]; then
   printf 'Nightly build of main at %s. Not a release.\n\n' "$(git rev-parse --short "$tag^{commit}")"
@@ -29,5 +32,6 @@ else
 fi
 
 if [[ -n "$previous" ]]; then
-  printf '\n**Full changelog**: https://github.com/danieldaeschle/rusty-teams/compare/%s...%s\n' "$previous" "$tag"
+  printf '\n**Full changelog**: https://github.com/%s/compare/%s...%s\n' \
+    "${GITHUB_REPOSITORY:-KevinJordil/rustea}" "$previous" "$tag"
 fi
