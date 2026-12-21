@@ -44,6 +44,7 @@ const ALLOWED_PATHS: &[(&str, &str)] = &[
     ("graph/src/tabs.rs", "channel tab web links"),
     ("app/src/inline_video.rs", "SharePoint video player link"),
     ("app/src/views/status_menu.rs", "View account web link"),
+    ("app/src/settings/orgs.rs", "Leave organization web link"),
     ("app-state/src/call/week.rs", "demo join link"),
 ];
 
