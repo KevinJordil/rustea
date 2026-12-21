@@ -1,23 +1,28 @@
 use std::borrow::Cow;
+use std::sync::RwLock;
 
 use gpui_kit::component::elevation::{self, Elevation, ElevationTokens};
 use gpui_kit::component::{Theme, ThemeMode};
 use gpui_kit::*;
 
+pub mod custom;
+mod omarchy;
 mod schemes;
+pub mod watch;
 
 pub use schemes::{
-    ColorScheme, HIGH_CONTRAST, Palette, SCHEMES, Shade, active_palette as palette,
-    active_scheme as scheme, active_shade as shade, default_scheme, palettes, scheme_by_id,
-    set_active_scheme, set_active_shade, set_thread_scheme, set_thread_shade,
+    ColorScheme, HIGH_CONTRAST, Palette, SCHEMES, Shade, activate_scheme,
+    active_palette as palette, active_scheme as scheme, active_shade as shade, default_scheme,
+    palettes, scheme_by_id, schemes, set_active_scheme, set_active_shade, set_thread_scheme,
+    set_thread_shade,
 };
 
-/// Bundled family, used when none of `SYSTEM_FAMILIES` is installed.
+/// Bundled family, used when none of `TEAMS_FAMILIES` is installed.
 const FONT_FAMILY: &str = "Google Sans Flex";
 /// Families Teams renders with, in order: Segoe UI where it is installed (Windows), then the
 /// static Ubuntu Sans instances bundled on Linux. The installed Ubuntu Sans is a variable font,
 /// which the text system draws at one weight only, so it is not used directly.
-const SYSTEM_FAMILIES: [&str; 2] = ["Segoe UI", LINUX_FAMILY];
+const TEAMS_FAMILIES: [&str; 2] = ["Segoe UI", LINUX_FAMILY];
 const LINUX_FAMILY: &str = "Ubuntu Sans derivative RT";
 #[cfg(target_os = "linux")]
 const LINUX_FONT_FILES: [&[u8]; 4] = [
@@ -52,6 +57,39 @@ const PLATFORM_FONT_FILES: [&[u8]; 1] =
 #[cfg(not(target_os = "linux"))]
 const PLATFORM_FONT_FILES: [&[u8]; 0] = [];
 
+/// Families picked from the desktop. `None` keeps the bundled font.
+static SYSTEM_FAMILIES: RwLock<Option<SystemFamilies>> = RwLock::new(None);
+
+#[derive(Clone)]
+struct SystemFamilies {
+    ui: Option<SharedString>,
+    mono: Option<SharedString>,
+}
+
+/// Use the desktop's fonts, or the bundled ones for `None`. A family the text system
+/// does not know is ignored so a stale name never leaves the UI without a font.
+pub fn use_system_fonts(fonts: Option<crate::system_font::SystemFonts>, cx: &App) {
+    let installed = cx.text_system().all_font_names();
+    let known = |name: Option<String>| {
+        name.filter(|name| installed.iter().any(|family| family == name))
+            .map(SharedString::from)
+    };
+    let families = fonts.map(|fonts| SystemFamilies {
+        ui: known(fonts.ui),
+        mono: known(fonts.mono),
+    });
+    *SYSTEM_FAMILIES
+        .write()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = families;
+}
+
+fn system_families() -> Option<SystemFamilies> {
+    SYSTEM_FAMILIES
+        .read()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone()
+}
+
 const WHITE: u32 = 0xffffff;
 const CLOSE_BUTTON_ICON: u32 = 0xffffff;
 
@@ -77,16 +115,20 @@ pub fn apply(cx: &mut App) {
     let installed = cx.text_system().all_font_names();
     let family = ACTIVE_FAMILY
         .get_or_init(|| {
-            SYSTEM_FAMILIES
+            TEAMS_FAMILIES
                 .iter()
                 .find(|family| installed.iter().any(|name| name == *family))
                 .map_or_else(|| FONT_FAMILY.into(), |family| SharedString::from(*family))
         })
         .clone();
-    let mono = MONO_FAMILIES
-        .iter()
-        .find(|family| installed.iter().any(|name| name == *family))
-        .map(|family| SharedString::from(*family));
+    let mono = system_families()
+        .and_then(|families| families.mono)
+        .or_else(|| {
+            MONO_FAMILIES
+                .iter()
+                .find(|family| installed.iter().any(|name| name == *family))
+                .map(|family| SharedString::from(*family))
+        });
     let mode = if palette().shade.is_dark() {
         ThemeMode::Dark
     } else {
@@ -94,7 +136,9 @@ pub fn apply(cx: &mut App) {
     };
     Theme::change(mode, None, cx);
     Theme::update(cx, |theme| {
-        theme.font_family = family;
+        theme.font_family = system_families()
+            .and_then(|families| families.ui)
+            .unwrap_or(family);
         theme.font_size = px(BASE_FONT_SIZE);
         if let Some(mono) = mono {
             theme.mono_font_family = mono;
@@ -212,9 +256,9 @@ pub trait ElevatedSurface: Styled + Sized {
 impl<T: Styled + Sized> ElevatedSurface for T {}
 
 pub fn font_family() -> SharedString {
-    ACTIVE_FAMILY
-        .get()
-        .cloned()
+    system_families()
+        .and_then(|families| families.ui)
+        .or_else(|| ACTIVE_FAMILY.get().cloned())
         .unwrap_or_else(|| FONT_FAMILY.into())
 }
 

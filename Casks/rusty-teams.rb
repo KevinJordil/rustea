@@ -1,6 +1,6 @@
 cask "rusty-teams" do
-  version "0.10.1+kj.2"
-  sha256 "719c267d0d1bf37850d62ef7d7c615e490899db4e02f6a3d7f9b701d1cd50cc1"
+  version "0.11.0"
+  sha256 "eb540429b49998d3e167d1a796e9c6061156cd6ae8b788b3f99a6e0cc3f07dbc"
 
   url "https://github.com/danieldaeschle/rusty-teams/releases/download/v#{version}/rusty-teams-#{version}-macos-arm64.zip"
   name "Rusty Teams"
@@ -30,6 +30,7 @@ cask "rusty-teams" do
         "~/Library/Application Support/RustyTeams*",
         "~/Library/Caches/ms-teams-linux*",
         "~/Library/Caches/RustyTeams*",
+        "~/Library/LaunchAgents/app.rusty-teams.teams*.plist",
         "~/Library/Preferences/app.rusty-teams.teams.plist",
         "~/Library/Preferences/org.rusty-teams.teams.plist",
       ],
