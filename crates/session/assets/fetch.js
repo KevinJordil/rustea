@@ -65,9 +65,10 @@
     // A browser app's refresh token lasts a day; Teams renews it in a hidden frame. When that
     // renewal fails, Teams web records it in its own auth state and asks the user to sign
     // in. With every refresh token expired as well, the app cannot renew the session: say so as
-    // Microsoft would. Teams may still renew it in its hidden frame, so the app waits a while
-    // before it opens the sign-in. A guest org shares the home account's tokens, so its sessions
-    // leave this to the home one.
+    // Microsoft would. When Teams web already asks to sign in, its renewal failed and the app
+    // opens the sign-in at once; otherwise Teams may still renew it in its hidden frame, so the
+    // app gives it a short grace first. A guest org shares the home account's tokens, so its
+    // sessions leave this to the home one.
     if (!token && !tenant && !refreshTokens.length && ownRefreshTokens.length) {
       // Keep in step with TEAMS_ASKS_TO_SIGN_IN / ALL_REFRESH_TOKENS_EXPIRED in src/error.rs.
       refreshError = teamsAsksForSignIn()

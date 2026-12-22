@@ -50,9 +50,10 @@ impl Error {
         matches!(self, Error::NoFreshToken { detail, .. } if detail.contains("AADSTS50020"))
     }
 
-    /// Every refresh token in Teams web has expired (`fetch.js`). Unlike a refusal by Microsoft,
-    /// Teams web keeps renewing in a hidden frame on its own, and that can still work: the sign-in
-    /// cookie of login.microsoftonline.com outlives the refresh tokens.
+    /// Every refresh token in Teams web has expired (`fetch.js`). When Teams web also asks to sign
+    /// in ([`Self::teams_asks_for_sign_in`]), its own renewal in the hidden frame already failed.
+    /// Otherwise that renewal can still work, as the sign-in cookie of login.microsoftonline.com
+    /// outlives the refresh tokens, so the app gives it a short grace before it asks to sign in.
     pub fn teams_session_expired(&self) -> bool {
         matches!(
             self,

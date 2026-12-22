@@ -48,7 +48,7 @@ impl NotReady {
 /// Microsoft refused the session at an engine start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Refused {
-    /// Teams may still renew the session on its own (`renewal_wait`).
+    /// Every refresh token in Teams web expired (`renewal_wait`).
     expired: bool,
     /// Teams web itself asks for the sign-in, so the sign-in window stays open until it is done.
     teams_asks: bool,
@@ -60,8 +60,8 @@ struct StartState {
     begun: u64,
     failed: u64,
     refused: Option<Refused>,
-    /// Since when the session counts as expired. Another failure keeps it: live updates can fail
-    /// before the start gets to the refused token.
+    /// Since when the refresh tokens count as expired without Teams asking to sign in. Another
+    /// failure keeps it: live updates can fail before the start gets to the refused token.
     expired_since: Option<Instant>,
     sign_in: bool,
 }
@@ -84,9 +84,13 @@ impl Starts {
             state.failed = state.begun;
             state.refused = refused;
             state.sign_in = match refused {
-                Some(Refused { expired: true, .. }) => {
+                // Teams web may still renew the session silently: give it the grace first.
+                Some(Refused {
+                    expired: true,
+                    teams_asks: false,
+                }) => {
                     let since = *state.expired_since.get_or_insert_with(Instant::now);
-                    since.elapsed() >= crate::renewal_wait::WAIT
+                    since.elapsed() >= crate::renewal_wait::GRACE
                 }
                 Some(_) => {
                     state.expired_since = None;
@@ -722,9 +726,15 @@ mod tests {
         expired: false,
         teams_asks: true,
     };
-    const EXPIRED: Refused = Refused {
+    /// The refresh tokens expired and Teams web asks to sign in.
+    const ASKS: Refused = Refused {
         expired: true,
         teams_asks: true,
+    };
+    /// The refresh tokens expired but Teams web has not asked to sign in yet.
+    const EXPIRED: Refused = Refused {
+        expired: true,
+        teams_asks: false,
     };
 
     /// Runs starts that end as `outcomes` says, one each 10 s, then start for good. Returns how
@@ -749,10 +759,10 @@ mod tests {
                     }
                 },
                 &running,
-                |failure: &String| match failure.as_str() {
-                    text if text == format!("{:?}", Some(REFUSED)) => Some(REFUSED),
-                    text if text == format!("{:?}", Some(EXPIRED)) => Some(EXPIRED),
-                    _ => None,
+                |failure: &String| {
+                    [REFUSED, ASKS, EXPIRED]
+                        .into_iter()
+                        .find(|refused| *failure == format!("{:?}", Some(*refused)))
                 },
                 &[],
                 START_RETRY_STEADY,
@@ -784,20 +794,23 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn an_expired_session_gets_time_to_renew() {
+    async fn expired_tokens_get_the_grace_to_renew() {
         let second = Duration::from_secs(1);
         let (outcome, waited) = call_during(vec![Some(EXPIRED); 3], second).await;
         assert_eq!(outcome, Ok(7));
         assert!(waited >= Duration::from_secs(10), "{waited:?}");
 
-        // Still refused at the end of the wait: the connection is not to blame.
+        // Still refused when the grace runs out: a sign-in is needed.
         let (outcome, waited) = call_during(vec![Some(EXPIRED); 50], second).await;
         assert_eq!(outcome, Err(NotReady::SignInNeeded));
-        assert_eq!(waited, READY_WAIT);
+        assert!(
+            waited >= crate::renewal_wait::GRACE - second * 2 && waited <= READY_WAIT,
+            "{waited:?}"
+        );
 
-        // Teams had its time to renew before the call.
+        // Teams had its grace before the call.
         let (outcome, waited) =
-            call_during(vec![Some(EXPIRED); 50], crate::renewal_wait::WAIT + second).await;
+            call_during(vec![Some(EXPIRED); 50], crate::renewal_wait::GRACE + second).await;
         assert_eq!(outcome, Err(NotReady::SignInNeeded));
         assert!(waited < second, "{waited:?}");
     }
@@ -816,7 +829,7 @@ mod tests {
     }
 
     #[test]
-    fn a_refusal_by_microsoft_restarts_the_time_to_renew() {
+    fn a_refusal_by_microsoft_ends_the_grace() {
         let starts = Starts::default();
         let sign_in = |refused| {
             starts.failed(refused);
@@ -826,6 +839,28 @@ mod tests {
         assert_eq!(sign_in(Some(EXPIRED)), (false, true));
         assert_eq!(sign_in(None), (false, true));
         assert_eq!(sign_in(Some(REFUSED)), (true, false));
+        assert_eq!(sign_in(Some(EXPIRED)), (false, true));
+        assert_eq!(sign_in(Some(ASKS)), (true, false));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn teams_asking_to_sign_in_asks_without_a_grace() {
+        let expired = session::Error::NoFreshToken {
+            scope: "graph".into(),
+            detail: "(token refresh failed in teams: interaction_required: Teams web asks to sign in again)".into(),
+        };
+        let refused = start_refused(&calling::Error::Session(expired));
+        assert_eq!(refused, Some(ASKS));
+        let starts = Starts::default();
+        let (_engine, ready) = watch::channel(None::<u32>);
+        let since = Instant::now();
+        let (outcome, ()) = tokio::join!(wait_until_ready(ready, &starts, READY_WAIT), async {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            starts.begin();
+            starts.failed(refused);
+        });
+        assert_eq!(outcome, Err(NotReady::SignInNeeded));
+        assert!(since.elapsed() < Duration::from_secs(2));
     }
 
     #[tokio::test(start_paused = true)]
@@ -844,6 +879,12 @@ mod tests {
         let asks = "(token refresh failed in teams: interaction_required: Teams web asks to sign in again)";
         assert_eq!(
             start_refused(&calling::Error::Session(no_token(asks))),
+            Some(ASKS)
+        );
+        let tokens_expired =
+            "(token refresh failed in teams: interaction_required: all refresh tokens expired)";
+        assert_eq!(
+            start_refused(&calling::Error::Session(no_token(tokens_expired))),
             Some(EXPIRED)
         );
         assert_eq!(

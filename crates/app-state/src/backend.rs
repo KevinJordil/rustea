@@ -199,11 +199,12 @@ pub fn classify_core_error(error: &teams_core::Error) -> ConnectionState {
     }
 }
 
-/// Like [`classify_session_error`], but an expired Teams session waits for Teams to renew it.
-/// A real refusal by Microsoft (e.g. MFA, `invalid_grant`) aborts any pending wait right away.
+/// Like [`classify_session_error`], but a session whose refresh tokens expired gives Teams web a
+/// short grace to renew it (`renewal_wait`), unless Teams already asks to sign in. A real refusal
+/// by Microsoft (e.g. MFA, `invalid_grant`) ends any running grace right away.
 fn session_error_state(error: &session::Error, renewal: &RenewalWait) -> ConnectionState {
     if error.teams_session_expired() {
-        renewal.expired()
+        renewal.expired(error.teams_asks_for_sign_in())
     } else {
         if error.refresh_refused() || matches!(error, session::Error::LoginRequired(_)) {
             renewal.abort();
@@ -212,7 +213,7 @@ fn session_error_state(error: &session::Error, renewal: &RenewalWait) -> Connect
     }
 }
 
-/// Like [`classify_core_error`], but an expired Teams session waits for Teams to renew it.
+/// Like [`classify_core_error`], but an expired Teams session may get a grace to renew.
 fn core_error_state(error: &teams_core::Error, renewal: &RenewalWait) -> ConnectionState {
     match error {
         teams_core::Error::Graph(graph::Error::Session(inner)) => {
@@ -293,6 +294,7 @@ pub(crate) fn live_start_refused(error: &chatsvc::Error) -> bool {
 }
 
 /// What a sync that worked says about the connection: online, unless live updates are refused.
+/// A refusal asks to sign in, unless Teams web still has its grace to renew an expired session.
 fn connection_after_sync(live_refused: bool, renewal: &RenewalWait) -> ConnectionState {
     if live_refused {
         renewal.refused()
@@ -1139,9 +1141,10 @@ async fn realtime_loop(
                     realtime_retry(failed_starts).as_secs()
                 ));
                 // Microsoft refused the session's renewal: retrying every few seconds cannot heal
-                // it, a sign-in can, so the app asks for one (#297). An expired Teams session
-                // first waits for Teams to renew it. A guest org's refusal has its own path in
-                // the sync loop. Any other failure clears the mark.
+                // it, a sign-in can, so the app asks for one (#297). When only the refresh tokens
+                // expired and Teams web has not asked to sign in yet, Teams gets a short grace to
+                // renew the session first (`renewal_wait`). A guest org's refusal has its own path
+                // in the sync loop. Any other failure clears the mark.
                 live_refused.store(refused, Ordering::SeqCst);
                 if refused {
                     let state = match &error {
@@ -1758,7 +1761,7 @@ mod tests {
     }
 
     #[test]
-    fn an_expired_teams_session_waits_but_a_refusal_asks_to_sign_in() {
+    fn expired_tokens_get_a_grace_but_teams_asking_or_a_refusal_asks_to_sign_in() {
         let renewal = RenewalWait::default();
         let error = |detail: &str| session::Error::NoFreshToken {
             scope: "s".into(),
@@ -1769,22 +1772,50 @@ mod tests {
             session_error_state(&mfa, &renewal),
             ConnectionState::LoginRequired
         );
-        let expired = error(
-            " (token refresh failed in teams: interaction_required: Teams web asks to sign in again)",
+        let tokens_expired = error(
+            " (token refresh failed in teams: interaction_required: all refresh tokens expired)",
         );
         assert_eq!(
-            session_error_state(&expired, &renewal),
+            session_error_state(&tokens_expired, &renewal),
             ConnectionState::Connecting
         );
-        let core = teams_core::Error::Graph(graph::Error::Session(expired));
+        let core = teams_core::Error::Graph(graph::Error::Session(tokens_expired));
         assert_eq!(
             core_error_state(&core, &renewal),
             ConnectionState::Connecting
         );
-        // Live updates refused while the session expired: the sync keeps waiting too.
+        // Live updates refused during the grace: the sync keeps showing "Connecting" too.
         assert_eq!(
             connection_after_sync(true, &renewal),
             ConnectionState::Connecting
+        );
+        let asks = error(
+            " (token refresh failed in teams: interaction_required: Teams web asks to sign in again)",
+        );
+        assert_eq!(
+            session_error_state(&asks, &renewal),
+            ConnectionState::LoginRequired
+        );
+        assert_eq!(
+            connection_after_sync(true, &renewal),
+            ConnectionState::LoginRequired
+        );
+        // A refusal by Microsoft ends a grace at once.
+        let renewal = RenewalWait::default();
+        let core = teams_core::Error::Graph(graph::Error::Session(error(
+            " (token refresh failed in teams: interaction_required: all refresh tokens expired)",
+        )));
+        assert_eq!(
+            core_error_state(&core, &renewal),
+            ConnectionState::Connecting
+        );
+        assert_eq!(
+            session_error_state(&mfa, &renewal),
+            ConnectionState::LoginRequired
+        );
+        assert_eq!(
+            connection_after_sync(true, &renewal),
+            ConnectionState::LoginRequired
         );
     }
 
