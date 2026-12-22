@@ -175,7 +175,7 @@ impl AppState {
     /// or cannot be shown, so the window goes back to the home org and says so.
     /// A running call is not cut: the backend repeats the event, and the window leaves once the call ended.
     pub(crate) fn leave_refused_guest_org(&mut self, tenant_id: &str, cx: &mut Context<Self>) {
-        if self.call.is_some() {
+        if self.in_call() {
             return;
         }
         cx.emit(AppEvent::Org(OrgRequest::Refused(tenant_id.to_owned())));
@@ -253,6 +253,7 @@ mod tests {
                     id: id.into(),
                     name: id.into(),
                     guest,
+                    member: false,
                 };
                 let list = vec![org("home", false), org(GUEST, true)];
                 state.orgs.list = list.clone();
@@ -291,6 +292,7 @@ mod tests {
                     id: id.into(),
                     name: id.into(),
                     guest,
+                    member: false,
                 };
                 state.orgs.list = vec![org("home", false), org(GUEST, true)];
                 let guest = state.orgs.list[1].clone();
@@ -337,6 +339,7 @@ mod tests {
                     id: id.into(),
                     name: id.into(),
                     guest,
+                    member: false,
                 };
                 let other = "99999999-2222-3333-4444-555555555555";
                 state.orgs.list = vec![org("home", false), org(GUEST, true), org(other, true)];

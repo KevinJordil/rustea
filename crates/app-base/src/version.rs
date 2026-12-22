@@ -20,3 +20,18 @@ pub fn set_release_tag(tag: &'static str) {
 pub fn release_tag() -> Option<&'static str> {
     RELEASE_TAG.get().copied()
 }
+
+static SHOWN_VERSION: OnceLock<&'static str> = OnceLock::new();
+
+/// The package version the packaging scripts name (e.g. `0.10.1+kj.2`), set by the app at start.
+pub fn set_shown_version(version: &'static str) {
+    let _ = SHOWN_VERSION.set(version);
+}
+
+/// The version About and the version tooltip show: the package version, else the crate version.
+pub fn shown_version() -> &'static str {
+    SHOWN_VERSION
+        .get()
+        .copied()
+        .unwrap_or(env!("CARGO_PKG_VERSION"))
+}
