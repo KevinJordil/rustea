@@ -499,6 +499,17 @@ impl Launcher for SystemLauncher {
             Engine::Chromium => {
                 #[cfg(target_os = "macos")]
                 start_chrome_first(&executable, request.headless);
+                // Under WSL the profile is a Windows path (`C:\...`), which Linux would read as
+                // a relative folder.
+                if self.config.platform != Platform::Wsl
+                    && let Err(error) = crate::chromium_prefs::allow_third_party_cookies(Path::new(
+                        &self.config.profile,
+                    ))
+                {
+                    log::warn!(
+                        "could not allow third-party cookies for the Teams profile: {error}"
+                    );
+                }
                 let agent = user_agent(
                     self.config.platform,
                     chrome_major(self.config.platform, &executable),
